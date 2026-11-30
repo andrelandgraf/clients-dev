@@ -1,10 +1,11 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "CLAUDE.md memory files (project/user/managed) plus modular .claude/rules/*.md with optional path scoping. Auto memory accumulates learnings."
-docs = "https://docs.claude.com/en/docs/claude-code/memory"
+verified = "2026-11-30"
+summary = "CLAUDE.md memory files (project/user/managed), AGENTS.md when a project has no CLAUDE.md, plus modular .claude/rules/*.md with optional path scoping. Auto memory accumulates learnings."
+docs = "https://code.claude.com/docs/en/memory"
 notes = [
-  "Claude Code reads CLAUDE.md, not AGENTS.md. Import an existing AGENTS.md with @AGENTS.md inside CLAUDE.md.",
-  "Auto memory is stored per repo in ~/.claude/projects/<project>/memory/MEMORY.md.",
+  "Since v2.1.277, Claude Code reads AGENTS.md and .claude/AGENTS.md when no CLAUDE.md, .claude/CLAUDE.md, or CLAUDE.local.md exists in the working directory or above it. Change this under Project instructions in /config (claude-md-or-agents-md default, claude-md-and-agents-md, claude-md, managed-only): https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md",
+  "Older versions and some sessions read CLAUDE.md only; import AGENTS.md with @AGENTS.md inside CLAUDE.md there.",
+  "Auto memory is stored per repo in ~/.claude/projects/<project>/memory/MEMORY.md; autoMemoryDirectory in settings moves it.",
   "Use @path/to/file imports (max depth 4) to compose instructions.",
 ]
 
@@ -13,6 +14,12 @@ path = "CLAUDE.md"
 scope = "project"
 format = "markdown"
 note = "Also reads ./.claude/CLAUDE.md. CLAUDE.local.md for gitignored personal notes."
+
+[[files]]
+path = "AGENTS.md"
+scope = "project"
+format = "markdown"
+note = "Read by default only when no CLAUDE.md, .claude/CLAUDE.md, or CLAUDE.local.md exists in the working directory or above it (v2.1.277+). Also reads ./.claude/AGENTS.md."
 
 [[files]]
 path = ".claude/rules/*.md"
@@ -35,7 +42,7 @@ note = "Managed policy (macOS). Linux/WSL: /etc/claude-code/CLAUDE.md; Windows: 
 [[fields]]
 name = "paths"
 type = "string | string[]"
-description = "Glob patterns; a rule file applies only when matching files are in context."
+description = "Glob patterns (YAML list or comma-separated string); a rule file applies only when Claude works with matching files. The only frontmatter field rules read."
 
 [[examples]]
 title = "Path-scoped rule"

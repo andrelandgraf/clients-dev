@@ -1,9 +1,9 @@
 status = "supported"
-verified = "2026-06-21"
+verified = "2026-11-30"
 summary = "Add MCP servers via claude mcp add or .mcp.json. Three scopes (local/project/user), stdio/HTTP/SSE/WebSocket transports, OAuth, and tool search."
 transports = ["stdio", "http", "sse", "ws"]
 auth = ["oauth", "headers", "headersHelper"]
-docs = "https://docs.claude.com/en/docs/claude-code/mcp"
+docs = "https://code.claude.com/docs/en/mcp"
 notes = [
   "MCP approval uses permissions.allow in Claude settings, with mcp__<server> or mcp__<server>__<tool> rules; see https://code.claude.com/docs/en/permissions. add-mcp writes project approvals to .claude/settings.local.json and global approvals to ~/.claude/settings.json, separately from server definitions.",
   "Project scope uses .mcp.json (checked into version control, requires approval).",
@@ -72,7 +72,7 @@ description = "Per-server tool execution timeout in milliseconds."
 [[fields]]
 name = "alwaysLoad"
 type = "boolean"
-description = "Exempt this server's tools from deferral so they load at session start."
+description = "true exempts this server's tools from tool-search deferral so they load at session start; false keeps them deferred, including tools the server marks to load upfront."
 
 [[capabilities]]
 name = "Tools"
@@ -86,7 +86,7 @@ note = "Reference with @server:protocol://resource/path."
 [[capabilities]]
 name = "Prompts"
 status = "supported"
-note = "Exposed as /mcp__server__prompt commands."
+note = "Listed as /server:prompt (MCP) commands; typing /mcp__server__prompt also runs them."
 
 [[capabilities]]
 name = "Roots"

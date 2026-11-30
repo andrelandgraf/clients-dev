@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
-  "dataVersion": "00dc0a42aac11de31b00b82735c974ef67617e098fec05917603dd37a8922da8",
-  "generatedAt": "2026-11-16T21:57:07.637Z",
+  "dataVersion": "f326d9948d9de8962fdba7de809053e31801cc931f2ea9acccd1da5348a9db76",
+  "generatedAt": "2026-11-30T19:31:13.104Z",
   "evidence": [
     {
       "id": "claude-code-tools",
@@ -1031,8 +1031,8 @@
       "surfaces": {
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "verified": "2026-11-30",
+          "summary": "SKILL.md skills following the agentskills.io specification, each set to Auto, Manual, or Disabled mode.",
           "files": [
             {
               "path": ".augment/skills/<name>/SKILL.md",
@@ -1042,6 +1042,29 @@
             {
               "path": "~/.augment/skills/<name>/SKILL.md",
               "scope": "global",
+              "format": "markdown",
+              "note": "Highest precedence."
+            },
+            {
+              "path": ".claude/skills/<name>/SKILL.md",
+              "scope": "project",
+              "format": "markdown",
+              "note": "Claude Code compatible location."
+            },
+            {
+              "path": "~/.claude/skills/<name>/SKILL.md",
+              "scope": "global",
+              "format": "markdown",
+              "note": "Claude Code compatible location."
+            },
+            {
+              "path": ".agents/skills/<name>/SKILL.md",
+              "scope": "project",
+              "format": "markdown"
+            },
+            {
+              "path": "~/.agents/skills/<name>/SKILL.md",
+              "scope": "global",
               "format": "markdown"
             }
           ],
@@ -1050,26 +1073,30 @@
               "name": "name",
               "type": "string",
               "required": true,
-              "description": "Skill identifier (required by the Agent Skills standard)."
+              "description": "Skill identifier: 1-64 characters, lowercase letters, numbers, and single hyphens, not starting or ending with a hyphen, matching the directory name."
             },
             {
               "name": "description",
               "type": "string",
               "required": true,
-              "description": "What the skill does and when to use it."
+              "description": "What the skill does and when to use it (1-1024 characters)."
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [
-            "/skill-name"
+            "automatic (Auto mode: injected into every conversation)",
+            "/ slash menu (Manual mode)"
           ],
           "events": [],
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
-          ]
+            "Skills are a Public Beta opt-in from the Settings page in VS Code 0.789.0+ and JetBrains IDEs 0.428.8+: https://docs.augmentcode.com/jetbrains/using-augment/skills",
+            "Disabled mode keeps a skill loaded but inactive.",
+            "Precedence, highest first: ~/.augment/skills, <workspace>/.augment/skills, ~/.claude/skills, <workspace>/.claude/skills, ~/.agents/skills, <workspace>/.agents/skills. The higher-precedence skill wins on a name clash."
+          ],
+          "docs": "https://docs.augmentcode.com/using-augment/skills"
         }
       },
       "behaviors": []
@@ -1080,16 +1107,16 @@
       "surfaces": {
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "verified": "2026-11-30",
+          "summary": "Model-invoked SKILL.md skills with YAML frontmatter, also activated with /skills use or a $skill-name mention.",
           "files": [
             {
-              "path": ".autohand/skills/<name>/SKILL.md",
+              "path": ".autohand/skills/**/SKILL.md",
               "scope": "project",
               "format": "markdown"
             },
             {
-              "path": "~/.autohand/skills/<name>/SKILL.md",
+              "path": "~/.autohand/skills/**/SKILL.md",
               "scope": "global",
               "format": "markdown"
             }
@@ -1099,26 +1126,56 @@
               "name": "name",
               "type": "string",
               "required": true,
-              "description": "Skill identifier (required by the Agent Skills standard)."
+              "description": "Skill identifier: up to 64 characters, lowercase alphanumeric with hyphens."
             },
             {
               "name": "description",
               "type": "string",
               "required": true,
-              "description": "What the skill does and when to use it."
+              "description": "When to use the skill (up to 1024 characters)."
+            },
+            {
+              "name": "license",
+              "type": "string",
+              "required": false,
+              "description": "License identifier, such as MIT or Apache-2.0."
+            },
+            {
+              "name": "compatibility",
+              "type": "string",
+              "required": false,
+              "description": "Compatibility notes (up to 500 characters)."
+            },
+            {
+              "name": "allowed-tools",
+              "type": "string",
+              "required": false,
+              "description": "Space-delimited list of Autohand tools the skill may use, such as read_file write_file run_command."
+            },
+            {
+              "name": "metadata",
+              "type": "record<string, string>",
+              "required": false,
+              "description": "Additional key-value metadata."
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [
-            "/skill-name"
+            "automatic",
+            "/skills use <name>",
+            "$skill-name"
           ],
           "events": [],
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
-          ]
+            "An exact $skill-name mention activates that installed skill for the same turn; $ opens skill autocomplete.",
+            "Load order, later wins on a name clash: bundled, ~/.codex/skills, ~/.claude/skills (one level), ~/.agent/skills, ~/.agents/skills, ~/.autohand/skills, <project>/.claude/skills (one level), third-party <project>/<agent-dir>/skills (for example .continue, .windsurf, .roo, .kiro), <project>/.agent/skills, <project>/.agents/skills, <project>/skills, <project>/.autohand/skills. Other locations are searched recursively for **/SKILL.md.",
+            "Account skills synced from Console override every location; extension skills load only when no other skill has the same name.",
+            "autohand --auto-skill generates skills for the detected stack into <project>/.autohand/skills/: https://docs.autohand.ai/working-with-autohand-code/skills"
+          ],
+          "docs": "https://docs.autohand.ai/working-with-autohand-code/agent-skills"
         }
       },
       "behaviors": []
@@ -1135,7 +1192,7 @@
       "surfaces": {
         "mcp": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-11-30",
           "summary": "Add MCP servers via claude mcp add or .mcp.json. Three scopes (local/project/user), stdio/HTTP/SSE/WebSocket transports, OAuth, and tool search.",
           "files": [
             {
@@ -1211,7 +1268,7 @@
               "name": "alwaysLoad",
               "type": "boolean",
               "required": false,
-              "description": "Exempt this server's tools from deferral so they load at session start."
+              "description": "true exempts this server's tools from tool-search deferral so they load at session start; false keeps them deferred, including tools the server marks to load upfront."
             }
           ],
           "transports": [
@@ -1240,7 +1297,7 @@
             {
               "name": "Prompts",
               "status": "supported",
-              "note": "Exposed as /mcp__server__prompt commands."
+              "note": "Listed as /server:prompt (MCP) commands; typing /mcp__server__prompt also runs them."
             },
             {
               "name": "Roots",
@@ -1266,11 +1323,11 @@
             "Local and user scopes are stored in ~/.claude.json; type 'streamable-http' is an alias for 'http'.",
             "SSE transport is deprecated in favor of HTTP."
           ],
-          "docs": "https://docs.claude.com/en/docs/claude-code/mcp"
+          "docs": "https://code.claude.com/docs/en/mcp"
         },
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-11-30",
           "summary": "SKILL.md skills with rich frontmatter, invoked with /name or loaded automatically by Claude. Custom commands are merged into skills.",
           "files": [
             {
@@ -1283,6 +1340,12 @@
               "scope": "global",
               "format": "markdown",
               "note": "Personal skills, available across all projects."
+            },
+            {
+              "path": "/Library/Application Support/ClaudeCode/.claude/skills/<name>/SKILL.md",
+              "scope": "enterprise",
+              "format": "markdown",
+              "note": "Managed skills (macOS). Linux/WSL: /etc/claude-code/.claude/skills/<name>/SKILL.md; Windows: C:\\Program Files\\ClaudeCode\\.claude\\skills\\<name>\\SKILL.md."
             }
           ],
           "fields": [
@@ -1290,13 +1353,13 @@
               "name": "name",
               "type": "string",
               "required": false,
-              "description": "Display name. Defaults to the directory name."
+              "description": "Command name shown in the / menu. Defaults to the directory name."
             },
             {
               "name": "description",
               "type": "string",
               "required": false,
-              "description": "What the skill does and when to use it. Recommended."
+              "description": "What the skill does and when to use it. Recommended; defaults to the first non-empty line of the content. Combined with when_to_use, truncated at 1,536 characters in the skill listing."
             },
             {
               "name": "when_to_use",
@@ -1332,7 +1395,7 @@
               "name": "allowed-tools",
               "type": "string | string[]",
               "required": false,
-              "description": "Tools usable without approval while the skill is active."
+              "description": "Tools Claude can use without approval during the turn that invokes the skill."
             },
             {
               "name": "disallowed-tools",
@@ -1344,13 +1407,13 @@
               "name": "model",
               "type": "string",
               "required": false,
-              "description": "Model to use while the skill is active, or 'inherit'."
+              "description": "Model for the turn when you run the skill with /name, or 'inherit'. When Claude runs the skill, the session keeps its model."
             },
             {
               "name": "effort",
               "type": "\"low\" | \"medium\" | \"high\" | \"xhigh\" | \"max\"",
               "required": false,
-              "description": "Effort level override while the skill is active."
+              "description": "Effort level for the rest of the current turn."
             },
             {
               "name": "context",
@@ -1365,10 +1428,16 @@
               "description": "Subagent type to use when context: fork is set."
             },
             {
+              "name": "background",
+              "type": "boolean",
+              "required": false,
+              "description": "With context: fork, set false to wait for the forked subagent's result in the invoking turn. Default true."
+            },
+            {
               "name": "hooks",
               "type": "object",
               "required": false,
-              "description": "Hooks scoped to the skill's lifecycle."
+              "description": "Hooks registered when the skill is invoked; they keep running for the rest of the session."
             },
             {
               "name": "paths",
@@ -1381,6 +1450,24 @@
               "type": "\"bash\" | \"powershell\"",
               "required": false,
               "description": "Shell for inline !`command` blocks. Default bash."
+            },
+            {
+              "name": "metadata",
+              "type": "object",
+              "required": false,
+              "description": "Free-form YAML map for your own tooling; Claude Code doesn't act on it."
+            },
+            {
+              "name": "license",
+              "type": "string",
+              "required": false,
+              "description": "License covering the skill (Agent Skills spec); accepted but not acted on."
+            },
+            {
+              "name": "compatibility",
+              "type": "string",
+              "required": false,
+              "description": "Environment requirements, up to 500 characters (Agent Skills spec); accepted but not acted on."
             }
           ],
           "transports": [],
@@ -1399,21 +1486,28 @@
             }
           ],
           "notes": [
-            "Live change detection reloads SKILL.md edits within a session.",
-            "Project skills load from .claude/skills/ up the directory tree and from nested dirs on demand."
+            "Live change detection picks up added, edited, or removed skills under ~/.claude/skills/ and the project .claude/skills/ within a session, except in bare mode.",
+            "Project skills load from .claude/skills/ in the start directory and every parent up to the repository root; nested .claude/skills/ directories load the first time Claude reads or edits a file there.",
+            "Name clashes: enterprise beats personal, personal beats project, and a skill beats a .claude/commands/ file. Plugin skills are namespaced as /plugin-name:skill-name."
           ],
-          "docs": "https://docs.claude.com/en/docs/claude-code/skills"
+          "docs": "https://code.claude.com/docs/en/skills"
         },
         "rules": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "CLAUDE.md memory files (project/user/managed) plus modular .claude/rules/*.md with optional path scoping. Auto memory accumulates learnings.",
+          "verified": "2026-11-30",
+          "summary": "CLAUDE.md memory files (project/user/managed), AGENTS.md when a project has no CLAUDE.md, plus modular .claude/rules/*.md with optional path scoping. Auto memory accumulates learnings.",
           "files": [
             {
               "path": "CLAUDE.md",
               "scope": "project",
               "format": "markdown",
               "note": "Also reads ./.claude/CLAUDE.md. CLAUDE.local.md for gitignored personal notes."
+            },
+            {
+              "path": "AGENTS.md",
+              "scope": "project",
+              "format": "markdown",
+              "note": "Read by default only when no CLAUDE.md, .claude/CLAUDE.md, or CLAUDE.local.md exists in the working directory or above it (v2.1.277+). Also reads ./.claude/AGENTS.md."
             },
             {
               "path": ".claude/rules/*.md",
@@ -1439,7 +1533,7 @@
               "name": "paths",
               "type": "string | string[]",
               "required": false,
-              "description": "Glob patterns; a rule file applies only when matching files are in context."
+              "description": "Glob patterns (YAML list or comma-separated string); a rule file applies only when Claude works with matching files. The only frontmatter field rules read."
             }
           ],
           "transports": [],
@@ -1455,22 +1549,30 @@
             }
           ],
           "notes": [
-            "Claude Code reads CLAUDE.md, not AGENTS.md. Import an existing AGENTS.md with @AGENTS.md inside CLAUDE.md.",
-            "Auto memory is stored per repo in ~/.claude/projects/<project>/memory/MEMORY.md.",
+            "Since v2.1.277, Claude Code reads AGENTS.md and .claude/AGENTS.md when no CLAUDE.md, .claude/CLAUDE.md, or CLAUDE.local.md exists in the working directory or above it. Change this under Project instructions in /config (claude-md-or-agents-md default, claude-md-and-agents-md, claude-md, managed-only): https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md",
+            "Older versions and some sessions read CLAUDE.md only; import AGENTS.md with @AGENTS.md inside CLAUDE.md there.",
+            "Auto memory is stored per repo in ~/.claude/projects/<project>/memory/MEMORY.md; autoMemoryDirectory in settings moves it.",
             "Use @path/to/file imports (max depth 4) to compose instructions."
           ],
-          "docs": "https://docs.claude.com/en/docs/claude-code/memory"
+          "docs": "https://code.claude.com/docs/en/memory"
         },
         "hooks": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "Shell commands that fire on lifecycle events, configured in settings.json under the hooks key (or scoped to a skill/subagent).",
+          "verified": "2026-11-30",
+          "summary": "Command, HTTP, MCP tool, prompt, and agent handlers that fire on lifecycle events, configured in settings.json under the hooks key (or scoped to a skill/subagent).",
           "files": [
             {
               "path": ".claude/settings.json",
               "scope": "project",
               "format": "json",
               "key": "hooks"
+            },
+            {
+              "path": ".claude/settings.local.json",
+              "scope": "project",
+              "format": "json",
+              "key": "hooks",
+              "note": "Personal project hooks, not shared."
             },
             {
               "path": "~/.claude/settings.json",
@@ -1484,11 +1586,11 @@
               "name": "matcher",
               "type": "string",
               "required": false,
-              "description": "Pattern matched against tool name (for PreToolUse/PostToolUse) to scope the hook."
+              "description": "Filters when the hook fires: \"*\", \"\" or omitted match all; letters, digits, _, -, spaces, \",\" and | are exact names (only letters, digits, _ and | for FileChanged and StopFailure); anything else is a JavaScript regex. Each event matches a different field, such as the tool name for tool events or the source for SessionStart."
             },
             {
               "name": "hooks[].type",
-              "type": "\"command\"",
+              "type": "\"command\" | \"http\" | \"mcp_tool\" | \"prompt\" | \"agent\"",
               "required": false,
               "description": "Hook handler type."
             },
@@ -1496,46 +1598,96 @@
               "name": "hooks[].command",
               "type": "string",
               "required": false,
-              "description": "Shell command to run. Receives event JSON on stdin."
+              "description": "Shell command to run for a command hook, or the executable to spawn when args is set."
+            },
+            {
+              "name": "hooks[].args",
+              "type": "string[]",
+              "required": false,
+              "description": "Argument vector; when present, command is spawned directly without a shell."
+            },
+            {
+              "name": "hooks[].if",
+              "type": "string",
+              "required": false,
+              "description": "One permission rule, such as \"Bash(git *)\", that a tool call must match for the hook to run. Evaluated only on PreToolUse, PostToolUse, PostToolUseFailure, PermissionRequest, PermissionDenied, and PreSkillShellCommand."
+            },
+            {
+              "name": "hooks[].async",
+              "type": "boolean",
+              "required": false,
+              "description": "Run a command hook in the background without blocking."
             },
             {
               "name": "hooks[].timeout",
               "type": "number",
               "required": false,
-              "description": "Optional timeout in seconds for the hook command."
+              "description": "Seconds before canceling. Defaults: 600 for command, http, and mcp_tool; 30 for prompt; 60 for agent."
+            },
+            {
+              "name": "hooks[].statusMessage",
+              "type": "string",
+              "required": false,
+              "description": "Custom spinner message displayed while the hook runs."
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [],
           "events": [
-            "PreToolUse",
-            "PostToolUse",
-            "UserPromptSubmit",
-            "Notification",
-            "Stop",
-            "SubagentStop",
             "SessionStart",
+            "Setup",
             "SessionEnd",
+            "UserPromptSubmit",
+            "UserPromptExpansion",
+            "PreSkillShellCommand",
+            "PreToolUse",
+            "PermissionRequest",
+            "PermissionDenied",
+            "PostToolUse",
+            "PostToolUseFailure",
+            "PostToolBatch",
+            "Notification",
+            "MessageDisplay",
+            "SubagentStart",
+            "SubagentStop",
+            "TaskCreated",
+            "TaskCompleted",
+            "Stop",
+            "StopFailure",
+            "TeammateIdle",
+            "InstructionsLoaded",
+            "ConfigChange",
+            "CwdChanged",
+            "DirectoryAdded",
+            "FileChanged",
+            "WorktreeCreate",
+            "WorktreeRemove",
             "PreCompact",
+            "PostCompact",
+            "PreModelSwitch",
+            "PostModelSwitch",
             "Elicitation",
-            "InstructionsLoaded"
+            "ElicitationResult"
           ],
           "capabilities": [],
           "examples": [
             {
-              "title": "Format TypeScript after edits",
+              "title": "Format files after edits",
               "language": "json",
-              "code": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit|Write\",\n        \"hooks\": [{ \"type\": \"command\", \"command\": \"prettier --write \\\"$CLAUDE_FILE_PATHS\\\"\" }]\n      }\n    ]\n  }\n}\n"
+              "code": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit|Write\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"f=$(jq -r '.tool_input.file_path') && npx prettier --write --ignore-unknown \\\"$f\\\"\"\n          }\n        ]\n      }\n    ]\n  }\n}\n"
             }
           ],
-          "notes": [],
-          "docs": "https://docs.claude.com/en/docs/claude-code/hooks"
+          "notes": [
+            "Hooks also come from managed policy settings, a plugin's hooks/hooks.json, and skill or subagent frontmatter. Entries merge across settings levels instead of replacing each other.",
+            "Command hooks receive the event JSON on stdin; HTTP hooks receive it as the POST body."
+          ],
+          "docs": "https://code.claude.com/docs/en/hooks"
         },
         "commands": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "Custom slash commands as markdown files. Merged into Skills — a command and a skill of the same name behave identically; skills add supporting files and auto-invocation.",
+          "verified": "2026-11-30",
+          "summary": "Custom slash commands as markdown files, merged into Skills: Claude can also invoke them, and skills add supporting files.",
           "files": [
             {
               "path": ".claude/commands/<name>.md",
@@ -1553,7 +1705,7 @@
               "name": "description",
               "type": "string",
               "required": false,
-              "description": "What the command does."
+              "description": "What the command does and when to use it. Defaults to the first non-empty line of the content."
             },
             {
               "name": "argument-hint",
@@ -1565,32 +1717,42 @@
               "name": "allowed-tools",
               "type": "string | string[]",
               "required": false,
-              "description": "Tools the command may use without approval."
+              "description": "Tools Claude can use without approval during the turn that invokes the command."
             },
             {
               "name": "model",
               "type": "string",
               "required": false,
-              "description": "Model override while the command runs."
+              "description": "Model for the turn when you run the command with /name, or 'inherit'."
+            },
+            {
+              "name": "disable-model-invocation",
+              "type": "boolean",
+              "required": false,
+              "description": "When true, only you can invoke the command. Default false."
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [
-            "/command-name"
+            "/command-name",
+            "/namespace:command-name",
+            "automatic"
           ],
           "events": [],
           "capabilities": [],
           "examples": [],
           "notes": [
-            ".claude/commands/<name>.md creates /<name> and supports the same frontmatter as skills.",
-            "Skills are recommended for new workflows since they support supporting files and model invocation."
+            ".claude/commands/<name>.md creates /<name> and accepts the same frontmatter as skills except name and paths.",
+            "A file in a subdirectory is named by its path: .claude/commands/frontend/component.md creates /frontend:component.",
+            "Claude can invoke a command without you typing it; set disable-model-invocation: true to stop that.",
+            "A skill with the same name wins over a command file. Skills are recommended for new workflows since they support supporting files."
           ],
-          "docs": "https://docs.claude.com/en/docs/claude-code/slash-commands"
+          "docs": "https://code.claude.com/docs/en/skills"
         },
         "settings": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-11-30",
           "summary": "Hierarchical settings.json controls permissions, environment, hooks, model, and skill behavior across user, project, local, and managed scopes.",
           "files": [
             {
@@ -1612,18 +1774,18 @@
               "note": "User settings for all projects."
             },
             {
-              "path": "managed-settings.json",
+              "path": "/Library/Application Support/ClaudeCode/managed-settings.json",
               "scope": "enterprise",
               "format": "json",
-              "note": "Managed policy settings deployed by IT/DevOps."
+              "note": "Managed policy settings (macOS). Linux/WSL: /etc/claude-code/managed-settings.json; Windows: C:\\Program Files\\ClaudeCode\\managed-settings.json."
             }
           ],
           "fields": [
             {
               "name": "permissions",
-              "type": "{ allow?: string[], deny?: string[], ask?: string[], additionalDirectories?: string[] }",
+              "type": "{ allow?, ask?, deny?, additionalDirectories?, defaultMode?, blockReadsOutsideWorkingDirectories?, blockWritesOutsideWorkingDirectories?, denyInsteadOfPrompting?, disableBypassPermissionsMode?, disableAutoMode? }",
               "required": false,
-              "description": "Allow/deny/ask rules governing tool and command use."
+              "description": "Allow/ask/deny rules governing tool and command use, plus the default permission mode for new sessions."
             },
             {
               "name": "env",
@@ -1641,13 +1803,13 @@
               "name": "model",
               "type": "string",
               "required": false,
-              "description": "Default model for sessions."
+              "description": "Model alias or full model ID every new session uses."
             },
             {
               "name": "disableBundledSkills",
               "type": "boolean",
               "required": false,
-              "description": "Disable the built-in bundled skills (/code-review, /debug, etc.)."
+              "description": "Remove the skills and workflows bundled with Claude Code."
             },
             {
               "name": "skillOverrides",
@@ -1674,8 +1836,11 @@
           "events": [],
           "capabilities": [],
           "examples": [],
-          "notes": [],
-          "docs": "https://docs.claude.com/en/docs/claude-code/settings"
+          "notes": [
+            "Per-key types, scopes, and defaults are in the settings reference: https://code.claude.com/docs/en/settings-reference",
+            "Managed settings can also come from MDM policies or server-managed settings in the claude.ai console: https://code.claude.com/docs/en/managed-settings"
+          ],
+          "docs": "https://code.claude.com/docs/en/settings"
         }
       },
       "behaviors": [
@@ -1823,7 +1988,7 @@
       "surfaces": {
         "mcp": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-11-30",
           "summary": "Local (stdio) MCP servers in JSON under the mcpServers key.",
           "files": [
             {
@@ -1831,7 +1996,7 @@
               "scope": "global",
               "format": "json",
               "key": "mcpServers",
-              "note": "macOS path; see Claude Desktop docs for other operating systems."
+              "note": "macOS path. Windows: %APPDATA%\\Claude\\claude_desktop_config.json; Linux: ~/.config/Claude/claude_desktop_config.json."
             }
           ],
           "fields": [
@@ -1863,8 +2028,11 @@
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Only local (stdio) servers are configured via the file. Add remote servers through Settings → Connectors in the app."
-          ]
+            "Only local (stdio) servers are configured via the file. Add remote servers through Settings → Connectors in the app: https://modelcontextprotocol.io/docs/develop/connect-remote-servers",
+            "Settings → Developer → Edit Config creates the file if it doesn't exist. Restart Claude Desktop after editing it.",
+            "Desktop extensions (.mcpb) install local MCP servers without editing the file: https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop"
+          ],
+          "docs": "https://modelcontextprotocol.io/docs/develop/connect-local-servers"
         }
       },
       "behaviors": []
@@ -7869,8 +8037,8 @@
       "surfaces": {
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "verified": "2026-11-30",
+          "summary": "SKILL.md skills in .bob/skills, activated automatically from their description or invoked by name, in Bob IDE and Bob Shell.",
           "files": [
             {
               "path": ".bob/skills/<name>/SKILL.md",
@@ -7888,26 +8056,32 @@
               "name": "name",
               "type": "string",
               "required": true,
-              "description": "Skill identifier (required by the Agent Skills standard)."
+              "description": "Skill name; match it to the folder name, which Bob uses to reference the skill."
             },
             {
               "name": "description",
               "type": "string",
               "required": true,
-              "description": "What the skill does and when to use it."
+              "description": "Summary Bob uses to decide when to activate the skill. Bob IDE ignores skills without one; Bob Shell falls back to the first line of the instructions."
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [
-            "/skill-name"
+            "automatic",
+            "/skill-name (Bob IDE)",
+            "$skill-name (Bob Shell)"
           ],
           "events": [],
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
-          ]
+            "A project skill overrides a global skill with the same name.",
+            "Bob asks before activating a skill. Bob IDE skips the prompt with the Skills toggle under Settings > Auto-Approve; Bob Shell with \"skill\" in approval.allowed_permissions in ~/.bob/settings/settings.json: https://bob.ibm.com/docs/shell/features/skills",
+            "Bob Shell skips skill folders whose names are not lowercase kebab-case of up to 64 characters.",
+            "Invocation by name: https://bob.ibm.com/docs/ide/tutorials/use-skills and https://bob.ibm.com/docs/shell/tutorials/use-skills"
+          ],
+          "docs": "https://bob.ibm.com/docs/ide/features/skills"
         }
       },
       "behaviors": []

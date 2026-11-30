@@ -1,11 +1,13 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "Custom slash commands as markdown files. Merged into Skills — a command and a skill of the same name behave identically; skills add supporting files and auto-invocation."
-invocation = ["/command-name"]
-docs = "https://docs.claude.com/en/docs/claude-code/slash-commands"
+verified = "2026-11-30"
+summary = "Custom slash commands as markdown files, merged into Skills: Claude can also invoke them, and skills add supporting files."
+invocation = ["/command-name", "/namespace:command-name", "automatic"]
+docs = "https://code.claude.com/docs/en/skills"
 notes = [
-  ".claude/commands/<name>.md creates /<name> and supports the same frontmatter as skills.",
-  "Skills are recommended for new workflows since they support supporting files and model invocation.",
+  ".claude/commands/<name>.md creates /<name> and accepts the same frontmatter as skills except name and paths.",
+  "A file in a subdirectory is named by its path: .claude/commands/frontend/component.md creates /frontend:component.",
+  "Claude can invoke a command without you typing it; set disable-model-invocation: true to stop that.",
+  "A skill with the same name wins over a command file. Skills are recommended for new workflows since they support supporting files.",
 ]
 
 [[files]]
@@ -21,7 +23,7 @@ format = "markdown"
 [[fields]]
 name = "description"
 type = "string"
-description = "What the command does."
+description = "What the command does and when to use it. Defaults to the first non-empty line of the content."
 
 [[fields]]
 name = "argument-hint"
@@ -31,9 +33,14 @@ description = "Autocomplete hint for expected arguments."
 [[fields]]
 name = "allowed-tools"
 type = "string | string[]"
-description = "Tools the command may use without approval."
+description = "Tools Claude can use without approval during the turn that invokes the command."
 
 [[fields]]
 name = "model"
 type = "string"
-description = "Model override while the command runs."
+description = "Model for the turn when you run the command with /name, or 'inherit'."
+
+[[fields]]
+name = "disable-model-invocation"
+type = "boolean"
+description = "When true, only you can invoke the command. Default false."

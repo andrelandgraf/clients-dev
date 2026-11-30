@@ -1,16 +1,22 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "SKILL.md skills following the open Agent Skills standard."
-invocation = ["/skill-name"]
-notes = ["Skill discovery paths from the open skills CLI (vercel-labs/skills)."]
+verified = "2026-11-30"
+summary = "Model-invoked SKILL.md skills with YAML frontmatter, also activated with /skills use or a $skill-name mention."
+invocation = ["automatic", "/skills use <name>", "$skill-name"]
+docs = "https://docs.autohand.ai/working-with-autohand-code/agent-skills"
+notes = [
+  "An exact $skill-name mention activates that installed skill for the same turn; $ opens skill autocomplete.",
+  "Load order, later wins on a name clash: bundled, ~/.codex/skills, ~/.claude/skills (one level), ~/.agent/skills, ~/.agents/skills, ~/.autohand/skills, <project>/.claude/skills (one level), third-party <project>/<agent-dir>/skills (for example .continue, .windsurf, .roo, .kiro), <project>/.agent/skills, <project>/.agents/skills, <project>/skills, <project>/.autohand/skills. Other locations are searched recursively for **/SKILL.md.",
+  "Account skills synced from Console override every location; extension skills load only when no other skill has the same name.",
+  "autohand --auto-skill generates skills for the detected stack into <project>/.autohand/skills/: https://docs.autohand.ai/working-with-autohand-code/skills",
+]
 
 [[files]]
-path = ".autohand/skills/<name>/SKILL.md"
+path = ".autohand/skills/**/SKILL.md"
 scope = "project"
 format = "markdown"
 
 [[files]]
-path = "~/.autohand/skills/<name>/SKILL.md"
+path = "~/.autohand/skills/**/SKILL.md"
 scope = "global"
 format = "markdown"
 
@@ -18,10 +24,30 @@ format = "markdown"
 name = "name"
 type = "string"
 required = true
-description = "Skill identifier (required by the Agent Skills standard)."
+description = "Skill identifier: up to 64 characters, lowercase alphanumeric with hyphens."
 
 [[fields]]
 name = "description"
 type = "string"
 required = true
-description = "What the skill does and when to use it."
+description = "When to use the skill (up to 1024 characters)."
+
+[[fields]]
+name = "license"
+type = "string"
+description = "License identifier, such as MIT or Apache-2.0."
+
+[[fields]]
+name = "compatibility"
+type = "string"
+description = "Compatibility notes (up to 500 characters)."
+
+[[fields]]
+name = "allowed-tools"
+type = "string"
+description = "Space-delimited list of Autohand tools the skill may use, such as read_file write_file run_command."
+
+[[fields]]
+name = "metadata"
+type = "record<string, string>"
+description = "Additional key-value metadata."

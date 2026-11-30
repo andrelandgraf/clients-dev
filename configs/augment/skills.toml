@@ -1,8 +1,13 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "SKILL.md skills following the open Agent Skills standard."
-invocation = ["/skill-name"]
-notes = ["Skill discovery paths from the open skills CLI (vercel-labs/skills)."]
+verified = "2026-11-30"
+summary = "SKILL.md skills following the agentskills.io specification, each set to Auto, Manual, or Disabled mode."
+invocation = ["automatic (Auto mode: injected into every conversation)", "/ slash menu (Manual mode)"]
+docs = "https://docs.augmentcode.com/using-augment/skills"
+notes = [
+  "Skills are a Public Beta opt-in from the Settings page in VS Code 0.789.0+ and JetBrains IDEs 0.428.8+: https://docs.augmentcode.com/jetbrains/using-augment/skills",
+  "Disabled mode keeps a skill loaded but inactive.",
+  "Precedence, highest first: ~/.augment/skills, <workspace>/.augment/skills, ~/.claude/skills, <workspace>/.claude/skills, ~/.agents/skills, <workspace>/.agents/skills. The higher-precedence skill wins on a name clash.",
+]
 
 [[files]]
 path = ".augment/skills/<name>/SKILL.md"
@@ -13,15 +18,38 @@ format = "markdown"
 path = "~/.augment/skills/<name>/SKILL.md"
 scope = "global"
 format = "markdown"
+note = "Highest precedence."
+
+[[files]]
+path = ".claude/skills/<name>/SKILL.md"
+scope = "project"
+format = "markdown"
+note = "Claude Code compatible location."
+
+[[files]]
+path = "~/.claude/skills/<name>/SKILL.md"
+scope = "global"
+format = "markdown"
+note = "Claude Code compatible location."
+
+[[files]]
+path = ".agents/skills/<name>/SKILL.md"
+scope = "project"
+format = "markdown"
+
+[[files]]
+path = "~/.agents/skills/<name>/SKILL.md"
+scope = "global"
+format = "markdown"
 
 [[fields]]
 name = "name"
 type = "string"
 required = true
-description = "Skill identifier (required by the Agent Skills standard)."
+description = "Skill identifier: 1-64 characters, lowercase letters, numbers, and single hyphens, not starting or ending with a hyphen, matching the directory name."
 
 [[fields]]
 name = "description"
 type = "string"
 required = true
-description = "What the skill does and when to use it."
+description = "What the skill does and when to use it (1-1024 characters)."
