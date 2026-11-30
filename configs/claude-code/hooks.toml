@@ -1,23 +1,42 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "Shell commands that fire on lifecycle events, configured in settings.json under the hooks key (or scoped to a skill/subagent)."
+verified = "2026-11-30"
+summary = "Command, HTTP, MCP tool, prompt, and agent handlers that fire on lifecycle events, configured in settings.json under the hooks key (or scoped to a skill/subagent)."
 events = [
-  "PreToolUse", "PostToolUse",
-  "UserPromptSubmit",
-  "Notification",
-  "Stop", "SubagentStop",
-  "SessionStart", "SessionEnd",
-  "PreCompact",
-  "Elicitation",
-  "InstructionsLoaded",
+  "SessionStart", "Setup", "SessionEnd",
+  "UserPromptSubmit", "UserPromptExpansion",
+  "PreSkillShellCommand",
+  "PreToolUse", "PermissionRequest", "PermissionDenied",
+  "PostToolUse", "PostToolUseFailure", "PostToolBatch",
+  "Notification", "MessageDisplay",
+  "SubagentStart", "SubagentStop",
+  "TaskCreated", "TaskCompleted",
+  "Stop", "StopFailure",
+  "TeammateIdle",
+  "InstructionsLoaded", "ConfigChange",
+  "CwdChanged", "DirectoryAdded", "FileChanged",
+  "WorktreeCreate", "WorktreeRemove",
+  "PreCompact", "PostCompact",
+  "PreModelSwitch", "PostModelSwitch",
+  "Elicitation", "ElicitationResult",
 ]
-docs = "https://docs.claude.com/en/docs/claude-code/hooks"
+docs = "https://code.claude.com/docs/en/hooks"
+notes = [
+  "Hooks also come from managed policy settings, a plugin's hooks/hooks.json, and skill or subagent frontmatter. Entries merge across settings levels instead of replacing each other.",
+  "Command hooks receive the event JSON on stdin; HTTP hooks receive it as the POST body.",
+]
 
 [[files]]
 path = ".claude/settings.json"
 scope = "project"
 format = "json"
 key = "hooks"
+
+[[files]]
+path = ".claude/settings.local.json"
+scope = "project"
+format = "json"
+key = "hooks"
+note = "Personal project hooks, not shared."
 
 [[files]]
 path = "~/.claude/settings.json"
@@ -28,25 +47,45 @@ key = "hooks"
 [[fields]]
 name = "matcher"
 type = "string"
-description = "Pattern matched against tool name (for PreToolUse/PostToolUse) to scope the hook."
+description = "Filters when the hook fires: \"*\", \"\" or omitted match all; letters, digits, _, -, spaces, \",\" and | are exact names (only letters, digits, _ and | for FileChanged and StopFailure); anything else is a JavaScript regex. Each event matches a different field, such as the tool name for tool events or the source for SessionStart."
 
 [[fields]]
 name = "hooks[].type"
-type = "\"command\""
+type = "\"command\" | \"http\" | \"mcp_tool\" | \"prompt\" | \"agent\""
 description = "Hook handler type."
 
 [[fields]]
 name = "hooks[].command"
 type = "string"
-description = "Shell command to run. Receives event JSON on stdin."
+description = "Shell command to run for a command hook, or the executable to spawn when args is set."
+
+[[fields]]
+name = "hooks[].args"
+type = "string[]"
+description = "Argument vector; when present, command is spawned directly without a shell."
+
+[[fields]]
+name = "hooks[].if"
+type = "string"
+description = "One permission rule, such as \"Bash(git *)\", that a tool call must match for the hook to run. Evaluated only on PreToolUse, PostToolUse, PostToolUseFailure, PermissionRequest, PermissionDenied, and PreSkillShellCommand."
+
+[[fields]]
+name = "hooks[].async"
+type = "boolean"
+description = "Run a command hook in the background without blocking."
 
 [[fields]]
 name = "hooks[].timeout"
 type = "number"
-description = "Optional timeout in seconds for the hook command."
+description = "Seconds before canceling. Defaults: 600 for command, http, and mcp_tool; 30 for prompt; 60 for agent."
+
+[[fields]]
+name = "hooks[].statusMessage"
+type = "string"
+description = "Custom spinner message displayed while the hook runs."
 
 [[examples]]
-title = "Format TypeScript after edits"
+title = "Format files after edits"
 language = "json"
 code = '''
 {
@@ -54,7 +93,12 @@ code = '''
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "prettier --write \"$CLAUDE_FILE_PATHS\"" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path') && npx prettier --write --ignore-unknown \"$f\""
+          }
+        ]
       }
     ]
   }

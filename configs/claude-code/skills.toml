@@ -1,11 +1,12 @@
 status = "supported"
-verified = "2026-06-21"
+verified = "2026-11-30"
 summary = "SKILL.md skills with rich frontmatter, invoked with /name or loaded automatically by Claude. Custom commands are merged into skills."
 invocation = ["/skill-name", "automatic"]
-docs = "https://docs.claude.com/en/docs/claude-code/skills"
+docs = "https://code.claude.com/docs/en/skills"
 notes = [
-  "Live change detection reloads SKILL.md edits within a session.",
-  "Project skills load from .claude/skills/ up the directory tree and from nested dirs on demand.",
+  "Live change detection picks up added, edited, or removed skills under ~/.claude/skills/ and the project .claude/skills/ within a session, except in bare mode.",
+  "Project skills load from .claude/skills/ in the start directory and every parent up to the repository root; nested .claude/skills/ directories load the first time Claude reads or edits a file there.",
+  "Name clashes: enterprise beats personal, personal beats project, and a skill beats a .claude/commands/ file. Plugin skills are namespaced as /plugin-name:skill-name.",
 ]
 
 [[files]]
@@ -19,15 +20,21 @@ scope = "global"
 format = "markdown"
 note = "Personal skills, available across all projects."
 
+[[files]]
+path = "/Library/Application Support/ClaudeCode/.claude/skills/<name>/SKILL.md"
+scope = "enterprise"
+format = "markdown"
+note = "Managed skills (macOS). Linux/WSL: /etc/claude-code/.claude/skills/<name>/SKILL.md; Windows: C:\\Program Files\\ClaudeCode\\.claude\\skills\\<name>\\SKILL.md."
+
 [[fields]]
 name = "name"
 type = "string"
-description = "Display name. Defaults to the directory name."
+description = "Command name shown in the / menu. Defaults to the directory name."
 
 [[fields]]
 name = "description"
 type = "string"
-description = "What the skill does and when to use it. Recommended."
+description = "What the skill does and when to use it. Recommended; defaults to the first non-empty line of the content. Combined with when_to_use, truncated at 1,536 characters in the skill listing."
 
 [[fields]]
 name = "when_to_use"
@@ -57,7 +64,7 @@ description = "When false, hide from the / menu (Claude-only). Default true."
 [[fields]]
 name = "allowed-tools"
 type = "string | string[]"
-description = "Tools usable without approval while the skill is active."
+description = "Tools Claude can use without approval during the turn that invokes the skill."
 
 [[fields]]
 name = "disallowed-tools"
@@ -67,12 +74,12 @@ description = "Tools removed from the pool while the skill is active."
 [[fields]]
 name = "model"
 type = "string"
-description = "Model to use while the skill is active, or 'inherit'."
+description = "Model for the turn when you run the skill with /name, or 'inherit'. When Claude runs the skill, the session keeps its model."
 
 [[fields]]
 name = "effort"
 type = "\"low\" | \"medium\" | \"high\" | \"xhigh\" | \"max\""
-description = "Effort level override while the skill is active."
+description = "Effort level for the rest of the current turn."
 
 [[fields]]
 name = "context"
@@ -85,9 +92,14 @@ type = "string"
 description = "Subagent type to use when context: fork is set."
 
 [[fields]]
+name = "background"
+type = "boolean"
+description = "With context: fork, set false to wait for the forked subagent's result in the invoking turn. Default true."
+
+[[fields]]
 name = "hooks"
 type = "object"
-description = "Hooks scoped to the skill's lifecycle."
+description = "Hooks registered when the skill is invoked; they keep running for the rest of the session."
 
 [[fields]]
 name = "paths"
@@ -98,6 +110,21 @@ description = "Glob patterns that limit when the skill auto-activates."
 name = "shell"
 type = "\"bash\" | \"powershell\""
 description = "Shell for inline !`command` blocks. Default bash."
+
+[[fields]]
+name = "metadata"
+type = "object"
+description = "Free-form YAML map for your own tooling; Claude Code doesn't act on it."
+
+[[fields]]
+name = "license"
+type = "string"
+description = "License covering the skill (Agent Skills spec); accepted but not acted on."
+
+[[fields]]
+name = "compatibility"
+type = "string"
+description = "Environment requirements, up to 500 characters (Agent Skills spec); accepted but not acted on."
 
 [[examples]]
 title = "Task skill (manual invocation)"

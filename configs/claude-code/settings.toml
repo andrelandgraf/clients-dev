@@ -1,7 +1,11 @@
 status = "supported"
-verified = "2026-06-21"
+verified = "2026-11-30"
 summary = "Hierarchical settings.json controls permissions, environment, hooks, model, and skill behavior across user, project, local, and managed scopes."
-docs = "https://docs.claude.com/en/docs/claude-code/settings"
+docs = "https://code.claude.com/docs/en/settings"
+notes = [
+  "Per-key types, scopes, and defaults are in the settings reference: https://code.claude.com/docs/en/settings-reference",
+  "Managed settings can also come from MDM policies or server-managed settings in the claude.ai console: https://code.claude.com/docs/en/managed-settings",
+]
 
 [[files]]
 path = ".claude/settings.json"
@@ -22,15 +26,15 @@ format = "json"
 note = "User settings for all projects."
 
 [[files]]
-path = "managed-settings.json"
+path = "/Library/Application Support/ClaudeCode/managed-settings.json"
 scope = "enterprise"
 format = "json"
-note = "Managed policy settings deployed by IT/DevOps."
+note = "Managed policy settings (macOS). Linux/WSL: /etc/claude-code/managed-settings.json; Windows: C:\\Program Files\\ClaudeCode\\managed-settings.json."
 
 [[fields]]
 name = "permissions"
-type = "{ allow?: string[], deny?: string[], ask?: string[], additionalDirectories?: string[] }"
-description = "Allow/deny/ask rules governing tool and command use."
+type = "{ allow?, ask?, deny?, additionalDirectories?, defaultMode?, blockReadsOutsideWorkingDirectories?, blockWritesOutsideWorkingDirectories?, denyInsteadOfPrompting?, disableBypassPermissionsMode?, disableAutoMode? }"
+description = "Allow/ask/deny rules governing tool and command use, plus the default permission mode for new sessions."
 
 [[fields]]
 name = "env"
@@ -45,12 +49,12 @@ description = "Lifecycle hook configuration (see Hooks)."
 [[fields]]
 name = "model"
 type = "string"
-description = "Default model for sessions."
+description = "Model alias or full model ID every new session uses."
 
 [[fields]]
 name = "disableBundledSkills"
 type = "boolean"
-description = "Disable the built-in bundled skills (/code-review, /debug, etc.)."
+description = "Remove the skills and workflows bundled with Claude Code."
 
 [[fields]]
 name = "skillOverrides"
