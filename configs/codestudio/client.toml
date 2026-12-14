@@ -1,1 +1,4 @@
 name = "Code Studio"
+vendor = "Syncfusion"
+description = "Syncfusion's AI coding IDE, discontinued on November 5, 2026. BoldCreate continues its Agent, Ask, and Plan modes, MCP servers, skills, custom agents, and project instructions."
+docs = "https://docs.boldcreate.ai/release-notes/november-05-2026"

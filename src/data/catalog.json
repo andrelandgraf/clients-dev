@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
-  "dataVersion": "f326d9948d9de8962fdba7de809053e31801cc931f2ea9acccd1da5348a9db76",
-  "generatedAt": "2026-11-30T19:31:13.104Z",
+  "dataVersion": "0cfcb34c372178bf6496ea6cb9412c4f0abdb404e964727f5e523db48ed51d26",
+  "generatedAt": "2026-12-14T19:25:07.023Z",
   "evidence": [
     {
       "id": "claude-code-tools",
@@ -2467,15 +2467,15 @@
       "surfaces": {
         "mcp": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "Configure MCP servers in JSON under the mcpServers key.",
+          "verified": "2026-12-14",
+          "summary": "Configure MCP servers in cline_mcp_settings.json under the mcpServers key, or with the cline mcp wizard. Supports local stdio servers and remote servers over Streamable HTTP or legacy SSE.",
           "files": [
             {
               "path": "~/.cline/data/settings/cline_mcp_settings.json",
               "scope": "global",
               "format": "json",
               "key": "mcpServers",
-              "note": "$CLINE_DIR defaults to ~/.cline."
+              "note": "CLINE_MCP_SETTINGS_PATH overrides this file. CLINE_DIR (or --config) replaces ~/.cline, and CLINE_DATA_DIR replaces ~/.cline/data: https://docs.cline.bot/getting-started/config"
             }
           ],
           "fields": [
@@ -2505,21 +2505,31 @@
             },
             {
               "name": "type",
-              "type": "\"sse\" | \"streamableHttp\"",
+              "type": "\"streamableHttp\" | \"sse\"",
               "required": false,
-              "description": "Remote transport type."
-            },
-            {
-              "name": "disabled",
-              "type": "boolean",
-              "required": false,
-              "description": "Whether the server is disabled."
+              "description": "Remote transport type. Defaults to legacy sse when omitted.",
+              "values": [
+                "streamableHttp",
+                "sse"
+              ]
             },
             {
               "name": "headers",
               "type": "record<string, string>",
               "required": false,
-              "description": "HTTP headers for a remote server."
+              "description": "HTTP headers for a remote server (e.g. Authorization)."
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "required": false,
+              "description": "Toggle a server off without deleting it."
+            },
+            {
+              "name": "autoApprove",
+              "type": "string[]",
+              "required": false,
+              "description": "Tools that run without approval. The docs advise limiting it to safe tools."
             }
           ],
           "transports": [
@@ -2528,25 +2538,45 @@
             "sse"
           ],
           "auth": [
-            "headers"
+            "headers",
+            "oauth"
           ],
           "invocation": [],
           "events": [],
           "capabilities": [],
-          "examples": [],
-          "notes": []
+          "examples": [
+            {
+              "title": "Local stdio server",
+              "language": "json",
+              "code": "{\n  \"mcpServers\": {\n    \"local-server\": {\n      \"command\": \"node\",\n      \"args\": [\"/path/to/server.js\"],\n      \"env\": { \"API_KEY\": \"your_api_key\" },\n      \"disabled\": false,\n      \"autoApprove\": []\n    }\n  }\n}\n"
+            },
+            {
+              "title": "Remote server (Streamable HTTP)",
+              "language": "json",
+              "code": "{\n  \"mcpServers\": {\n    \"remote-server\": {\n      \"type\": \"streamableHttp\",\n      \"url\": \"https://example.com/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer your-token\" },\n      \"disabled\": false,\n      \"autoApprove\": []\n    }\n  }\n}\n"
+            }
+          ],
+          "notes": [
+            "cline mcp opens a wizard to list, add, edit, enable or disable, authorize OAuth for, and delete servers. cline mcp add <name> --yes -- <command> or cline mcp add <name> <url> --transport http --header \"Authorization: Bearer TOKEN\" --yes adds a server from a script; cline mcp remove <name> deletes one: https://docs.cline.bot/cli/cli-reference",
+            "cline config mcp (or cline config mcp --json) lists the configured servers.",
+            "Omitting type on a remote server defaults to the legacy sse transport; set type to streamableHttp explicitly for the recommended transport."
+          ],
+          "docs": "https://docs.cline.bot/mcp/mcp-overview"
         }
       },
       "behaviors": []
     },
     {
       "name": "Code Studio",
+      "vendor": "Syncfusion",
+      "description": "Syncfusion's AI coding IDE, discontinued on November 5, 2026. BoldCreate continues its Agent, Ask, and Plan modes, MCP servers, skills, custom agents, and project instructions.",
+      "docs": "https://docs.boldcreate.ai/release-notes/november-05-2026",
       "id": "codestudio",
       "surfaces": {
         "skills": {
-          "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "status": "deprecated",
+          "verified": "2026-12-14",
+          "summary": "SKILL.md skills in .codestudio/skills. The Code Studio IDE is discontinued and no longer receives updates; BoldCreate still reads these folders.",
           "files": [
             {
               "path": ".codestudio/skills/<name>/SKILL.md",
@@ -2564,7 +2594,7 @@
               "name": "name",
               "type": "string",
               "required": true,
-              "description": "Skill identifier (required by the Agent Skills standard)."
+              "description": "Skill identifier: lowercase letters, numbers, and single hyphens, at most 64 characters, matching the folder name (BoldCreate CLI rules)."
             },
             {
               "name": "description",
@@ -2575,15 +2605,16 @@
           ],
           "transports": [],
           "auth": [],
-          "invocation": [
-            "/skill-name"
-          ],
+          "invocation": [],
           "events": [],
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
-          ]
+            "The Code Studio IDE was discontinued with the November 5, 2026 BoldCreate release; skills carry over to BoldCreate.",
+            "The BoldCreate CLI reads .codestudio/skills and ~/.codestudio/skills alongside .boldcreate/skills, .agents/skills, and .claude/skills, and runs a skill with /skill:<name>: https://docs.boldcreate.ai/cli/extensibility/skills",
+            "Code Studio's own skills docs are no longer published, so the IDE's invocation is unknown."
+          ],
+          "docs": "https://docs.boldcreate.ai/release-notes/november-05-2026"
         }
       },
       "behaviors": []
@@ -2595,8 +2626,8 @@
       "surfaces": {
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "verified": "2026-12-14",
+          "summary": "SKILL.md skills in .codeartsdoer/skills, used automatically when the agent decides a task matches, or invoked by name or from the / menu in CodeArts Agent IDE.",
           "files": [
             {
               "path": ".codeartsdoer/skills/<name>/SKILL.md",
@@ -2606,7 +2637,8 @@
             {
               "path": "~/.codeartsdoer/skills/<name>/SKILL.md",
               "scope": "global",
-              "format": "markdown"
+              "format": "markdown",
+              "note": "The docs give the Windows form, %USERPROFILE%/.codeartsdoer/skills; macOS and Linux locations are not documented."
             }
           ],
           "fields": [
@@ -2614,26 +2646,32 @@
               "name": "name",
               "type": "string",
               "required": true,
-              "description": "Skill identifier (required by the Agent Skills standard)."
+              "description": "Skill name: 1-64 lowercase letters, digits, and single hyphens, not starting or ending with a hyphen, matching the folder name."
             },
             {
               "name": "description",
               "type": "string",
               "required": true,
-              "description": "What the skill does and when to use it."
+              "description": "What the skill does and when to use it (up to 1,024 characters)."
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [
+            "automatic",
+            "mention skill by name",
             "/skill-name"
           ],
           "events": [],
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
-          ]
+            "A skill must be enabled to invoke it from the / menu, and the input box takes up to 20 skills at a time.",
+            "For skills with the same name, priority is: cloud enterprise > cloud team > local project > local user > cloud user > built-in system skills. Cloud skills are managed in the CodeArts console.",
+            "Skills are enabled by default and toggled under Settings > Skills and Rules. The enabled state of project skills is recorded in .codeartsdoer/skills/ProjectSkillStatus.txt, one <name>=true|false line per skill.",
+            "npx skills add <repo> --skill <name> -a codearts-agent installs a skill and prompts for Project or Global (user) scope."
+          ],
+          "docs": "https://support.huaweicloud.com/intl/en-us/usermanual-codeartsagent/codeartsagent_ug_0024.html"
         }
       },
       "behaviors": []
@@ -2645,8 +2683,8 @@
       "surfaces": {
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "verified": "2026-12-14",
+          "summary": "SKILL.md skills in .codebuddy/skills, chosen automatically from their description. CodeBuddy Code (the CLI) also runs them as /skill-name and adds fork, model, and hook frontmatter.",
           "files": [
             {
               "path": ".codebuddy/skills/<name>/SKILL.md",
@@ -2656,7 +2694,8 @@
             {
               "path": "~/.codebuddy/skills/<name>/SKILL.md",
               "scope": "global",
-              "format": "markdown"
+              "format": "markdown",
+              "note": "User-level path documented for CodeBuddy Code; the IDE docs name User Skills without a path."
             }
           ],
           "fields": [
@@ -2664,19 +2703,71 @@
               "name": "name",
               "type": "string",
               "required": true,
-              "description": "Skill identifier (required by the Agent Skills standard)."
+              "description": "Skill name. Required in the IDE docs; CodeBuddy Code falls back to the folder name."
             },
             {
               "name": "description",
               "type": "string",
               "required": true,
-              "description": "What the skill does and when to use it."
+              "description": "What the skill does and when to use it. Required in the IDE docs; optional in CodeBuddy Code."
+            },
+            {
+              "name": "allowed-tools",
+              "type": "string",
+              "required": false,
+              "description": "Comma-separated tool allowlist, with patterns such as Bash(git:*) in CodeBuddy Code."
+            },
+            {
+              "name": "disable",
+              "type": "boolean",
+              "required": false,
+              "description": "IDE: disables the skill."
+            },
+            {
+              "name": "disable-model-invocation",
+              "type": "boolean",
+              "required": false,
+              "description": "CodeBuddy Code: true keeps the skill out of the Skill tool, so only /skill-name runs it."
+            },
+            {
+              "name": "user-invocable",
+              "type": "boolean",
+              "required": false,
+              "description": "CodeBuddy Code: false hides the skill from the / menu. Defaults to true."
+            },
+            {
+              "name": "context",
+              "type": "\"fork\"",
+              "required": false,
+              "description": "CodeBuddy Code: fork runs the skill in an isolated subagent context.",
+              "values": [
+                "fork"
+              ]
+            },
+            {
+              "name": "agent",
+              "type": "string",
+              "required": false,
+              "description": "CodeBuddy Code: subagent type for context: fork (general-purpose, Explore, Plan, or a custom agent from .codebuddy/agents/)."
+            },
+            {
+              "name": "model",
+              "type": "string",
+              "required": false,
+              "description": "CodeBuddy Code: model for the skill; applies only with context: fork."
+            },
+            {
+              "name": "hooks",
+              "type": "object",
+              "required": false,
+              "description": "CodeBuddy Code (Beta): hooks in the settings.json hooks shape, registered only for context: fork skills."
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [
-            "/skill-name"
+            "automatic",
+            "/skill-name (CodeBuddy Code)"
           ],
           "events": [],
           "capabilities": [
@@ -2686,17 +2777,23 @@
             },
             {
               "name": "context: fork",
-              "status": "unsupported"
+              "status": "partial",
+              "note": "Documented for CodeBuddy Code only; the IDE docs don't mention it."
             },
             {
               "name": "Hooks",
-              "status": "unsupported"
+              "status": "partial",
+              "note": "CodeBuddy Code (Beta): frontmatter hooks register only for context: fork skills, and, except for built-in skills, only after allowUntrustedFrontmatterHooks is set to true in ~/.codebuddy/settings.json."
             }
           ],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
-          ]
+            "The CodeBuddy IDE docs document the project .codebuddy/skills/ folder, required name and description, and optional allowed-tools and disable fields; Settings lists Project Skills and User Skills and imports skills: https://www.codebuddy.cn/docs/ide/Features/Skills",
+            "CodeBuddy Code: when project and user skills conflict, project skills take priority. /skills lists user, project, and plugin skills.",
+            "CodeBuddy Code: skillOverrides in settings sets a skill to on, name-only, user-invocable-only, or off without editing SKILL.md. .codebuddy/settings.local.json overrides .codebuddy/settings.json, which overrides ~/.codebuddy/settings.json.",
+            "SKILL.md supports ${CODEBUDDY_SKILL_DIR}, ${CODEBUDDY_SESSION_ID}, and ${ENV_VAR:-default} placeholders, $ARGUMENTS, and !`command` shell output in CodeBuddy Code. The ${CLAUDE_SKILL_DIR}, ${CLAUDE_SESSION_ID}, and ${CLAUDE_PLUGIN_ROOT} aliases also work."
+          ],
+          "docs": "https://www.codebuddy.cn/docs/cli/skills"
         }
       },
       "behaviors": []
@@ -2706,9 +2803,9 @@
       "id": "codemaker",
       "surfaces": {
         "skills": {
-          "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "status": "partial",
+          "verified": "2026-12-14",
+          "summary": "SKILL.md skills following the open Agent Skills standard. Paths come from the skills CLI agent definition.",
           "files": [
             {
               "path": ".codemaker/skills/<name>/SKILL.md",
@@ -2737,14 +2834,13 @@
           ],
           "transports": [],
           "auth": [],
-          "invocation": [
-            "/skill-name"
-          ],
+          "invocation": [],
           "events": [],
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
+            "No public Codemaker documentation was found. The skills CLI installs codemaker skills to .codemaker/skills and ~/.codemaker/skills: https://github.com/vercel-labs/skills/blob/main/src/agents/definitions.ts",
+            "Invocation and supported frontmatter beyond name and description are unknown."
           ]
         }
       },

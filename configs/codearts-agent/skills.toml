@@ -1,8 +1,14 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "SKILL.md skills following the open Agent Skills standard."
-invocation = ["/skill-name"]
-notes = ["Skill discovery paths from the open skills CLI (vercel-labs/skills)."]
+verified = "2026-12-14"
+summary = "SKILL.md skills in .codeartsdoer/skills, used automatically when the agent decides a task matches, or invoked by name or from the / menu in CodeArts Agent IDE."
+invocation = ["automatic", "mention skill by name", "/skill-name"]
+docs = "https://support.huaweicloud.com/intl/en-us/usermanual-codeartsagent/codeartsagent_ug_0024.html"
+notes = [
+  "A skill must be enabled to invoke it from the / menu, and the input box takes up to 20 skills at a time.",
+  "For skills with the same name, priority is: cloud enterprise > cloud team > local project > local user > cloud user > built-in system skills. Cloud skills are managed in the CodeArts console.",
+  "Skills are enabled by default and toggled under Settings > Skills and Rules. The enabled state of project skills is recorded in .codeartsdoer/skills/ProjectSkillStatus.txt, one <name>=true|false line per skill.",
+  "npx skills add <repo> --skill <name> -a codearts-agent installs a skill and prompts for Project or Global (user) scope.",
+]
 
 [[files]]
 path = ".codeartsdoer/skills/<name>/SKILL.md"
@@ -13,15 +19,16 @@ format = "markdown"
 path = "~/.codeartsdoer/skills/<name>/SKILL.md"
 scope = "global"
 format = "markdown"
+note = "The docs give the Windows form, %USERPROFILE%/.codeartsdoer/skills; macOS and Linux locations are not documented."
 
 [[fields]]
 name = "name"
 type = "string"
 required = true
-description = "Skill identifier (required by the Agent Skills standard)."
+description = "Skill name: 1-64 lowercase letters, digits, and single hyphens, not starting or ending with a hyphen, matching the folder name."
 
 [[fields]]
 name = "description"
 type = "string"
 required = true
-description = "What the skill does and when to use it."
+description = "What the skill does and when to use it (up to 1,024 characters)."
