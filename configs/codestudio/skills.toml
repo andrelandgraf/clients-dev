@@ -1,8 +1,12 @@
-status = "supported"
-verified = "2026-06-21"
-summary = "SKILL.md skills following the open Agent Skills standard."
-invocation = ["/skill-name"]
-notes = ["Skill discovery paths from the open skills CLI (vercel-labs/skills)."]
+status = "deprecated"
+verified = "2026-12-14"
+summary = "SKILL.md skills in .codestudio/skills. The Code Studio IDE is discontinued and no longer receives updates; BoldCreate still reads these folders."
+docs = "https://docs.boldcreate.ai/release-notes/november-05-2026"
+notes = [
+  "The Code Studio IDE was discontinued with the November 5, 2026 BoldCreate release; skills carry over to BoldCreate.",
+  "The BoldCreate CLI reads .codestudio/skills and ~/.codestudio/skills alongside .boldcreate/skills, .agents/skills, and .claude/skills, and runs a skill with /skill:<name>: https://docs.boldcreate.ai/cli/extensibility/skills",
+  "Code Studio's own skills docs are no longer published, so the IDE's invocation is unknown.",
+]
 
 [[files]]
 path = ".codestudio/skills/<name>/SKILL.md"
@@ -18,7 +22,7 @@ format = "markdown"
 name = "name"
 type = "string"
 required = true
-description = "Skill identifier (required by the Agent Skills standard)."
+description = "Skill identifier: lowercase letters, numbers, and single hyphens, at most 64 characters, matching the folder name (BoldCreate CLI rules)."
 
 [[fields]]
 name = "description"

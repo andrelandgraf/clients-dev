@@ -1,15 +1,21 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "Configure MCP servers in JSON under the mcpServers key."
+verified = "2026-12-14"
+summary = "Configure MCP servers in cline_mcp_settings.json under the mcpServers key, or with the cline mcp wizard. Supports local stdio servers and remote servers over Streamable HTTP or legacy SSE."
 transports = ["stdio", "http", "sse"]
-auth = ["headers"]
+auth = ["headers", "oauth"]
+docs = "https://docs.cline.bot/mcp/mcp-overview"
+notes = [
+  "cline mcp opens a wizard to list, add, edit, enable or disable, authorize OAuth for, and delete servers. cline mcp add <name> --yes -- <command> or cline mcp add <name> <url> --transport http --header \"Authorization: Bearer TOKEN\" --yes adds a server from a script; cline mcp remove <name> deletes one: https://docs.cline.bot/cli/cli-reference",
+  "cline config mcp (or cline config mcp --json) lists the configured servers.",
+  "Omitting type on a remote server defaults to the legacy sse transport; set type to streamableHttp explicitly for the recommended transport.",
+]
 
 [[files]]
 path = "~/.cline/data/settings/cline_mcp_settings.json"
 scope = "global"
 format = "json"
 key = "mcpServers"
-note = "$CLINE_DIR defaults to ~/.cline."
+note = "CLINE_MCP_SETTINGS_PATH overrides this file. CLINE_DIR (or --config) replaces ~/.cline, and CLINE_DATA_DIR replaces ~/.cline/data: https://docs.cline.bot/getting-started/config"
 
 [[fields]]
 name = "command"
@@ -33,15 +39,55 @@ description = "Endpoint URL for a remote server."
 
 [[fields]]
 name = "type"
-type = "\"sse\" | \"streamableHttp\""
-description = "Remote transport type."
-
-[[fields]]
-name = "disabled"
-type = "boolean"
-description = "Whether the server is disabled."
+type = "\"streamableHttp\" | \"sse\""
+description = "Remote transport type. Defaults to legacy sse when omitted."
+values = ["streamableHttp", "sse"]
 
 [[fields]]
 name = "headers"
 type = "record<string, string>"
-description = "HTTP headers for a remote server."
+description = "HTTP headers for a remote server (e.g. Authorization)."
+
+[[fields]]
+name = "disabled"
+type = "boolean"
+description = "Toggle a server off without deleting it."
+
+[[fields]]
+name = "autoApprove"
+type = "string[]"
+description = "Tools that run without approval. The docs advise limiting it to safe tools."
+
+[[examples]]
+title = "Local stdio server"
+language = "json"
+code = '''
+{
+  "mcpServers": {
+    "local-server": {
+      "command": "node",
+      "args": ["/path/to/server.js"],
+      "env": { "API_KEY": "your_api_key" },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}
+'''
+
+[[examples]]
+title = "Remote server (Streamable HTTP)"
+language = "json"
+code = '''
+{
+  "mcpServers": {
+    "remote-server": {
+      "type": "streamableHttp",
+      "url": "https://example.com/mcp",
+      "headers": { "Authorization": "Bearer your-token" },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}
+'''

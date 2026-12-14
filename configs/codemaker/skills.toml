@@ -1,8 +1,10 @@
-status = "supported"
-verified = "2026-06-21"
-summary = "SKILL.md skills following the open Agent Skills standard."
-invocation = ["/skill-name"]
-notes = ["Skill discovery paths from the open skills CLI (vercel-labs/skills)."]
+status = "partial"
+verified = "2026-12-14"
+summary = "SKILL.md skills following the open Agent Skills standard. Paths come from the skills CLI agent definition."
+notes = [
+  "No public Codemaker documentation was found. The skills CLI installs codemaker skills to .codemaker/skills and ~/.codemaker/skills: https://github.com/vercel-labs/skills/blob/main/src/agents/definitions.ts",
+  "Invocation and supported frontmatter beyond name and description are unknown.",
+]
 
 [[files]]
 path = ".codemaker/skills/<name>/SKILL.md"

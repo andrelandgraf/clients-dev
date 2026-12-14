@@ -1,8 +1,14 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "SKILL.md skills following the open Agent Skills standard."
-invocation = ["/skill-name"]
-notes = ["Skill discovery paths from the open skills CLI (vercel-labs/skills)."]
+verified = "2026-12-14"
+summary = "SKILL.md skills in .codebuddy/skills, chosen automatically from their description. CodeBuddy Code (the CLI) also runs them as /skill-name and adds fork, model, and hook frontmatter."
+invocation = ["automatic", "/skill-name (CodeBuddy Code)"]
+docs = "https://www.codebuddy.cn/docs/cli/skills"
+notes = [
+  "The CodeBuddy IDE docs document the project .codebuddy/skills/ folder, required name and description, and optional allowed-tools and disable fields; Settings lists Project Skills and User Skills and imports skills: https://www.codebuddy.cn/docs/ide/Features/Skills",
+  "CodeBuddy Code: when project and user skills conflict, project skills take priority. /skills lists user, project, and plugin skills.",
+  "CodeBuddy Code: skillOverrides in settings sets a skill to on, name-only, user-invocable-only, or off without editing SKILL.md. .codebuddy/settings.local.json overrides .codebuddy/settings.json, which overrides ~/.codebuddy/settings.json.",
+  "SKILL.md supports ${CODEBUDDY_SKILL_DIR}, ${CODEBUDDY_SESSION_ID}, and ${ENV_VAR:-default} placeholders, $ARGUMENTS, and !`command` shell output in CodeBuddy Code. The ${CLAUDE_SKILL_DIR}, ${CLAUDE_SESSION_ID}, and ${CLAUDE_PLUGIN_ROOT} aliases also work.",
+]
 
 [[files]]
 path = ".codebuddy/skills/<name>/SKILL.md"
@@ -13,18 +19,60 @@ format = "markdown"
 path = "~/.codebuddy/skills/<name>/SKILL.md"
 scope = "global"
 format = "markdown"
+note = "User-level path documented for CodeBuddy Code; the IDE docs name User Skills without a path."
 
 [[fields]]
 name = "name"
 type = "string"
 required = true
-description = "Skill identifier (required by the Agent Skills standard)."
+description = "Skill name. Required in the IDE docs; CodeBuddy Code falls back to the folder name."
 
 [[fields]]
 name = "description"
 type = "string"
 required = true
-description = "What the skill does and when to use it."
+description = "What the skill does and when to use it. Required in the IDE docs; optional in CodeBuddy Code."
+
+[[fields]]
+name = "allowed-tools"
+type = "string"
+description = "Comma-separated tool allowlist, with patterns such as Bash(git:*) in CodeBuddy Code."
+
+[[fields]]
+name = "disable"
+type = "boolean"
+description = "IDE: disables the skill."
+
+[[fields]]
+name = "disable-model-invocation"
+type = "boolean"
+description = "CodeBuddy Code: true keeps the skill out of the Skill tool, so only /skill-name runs it."
+
+[[fields]]
+name = "user-invocable"
+type = "boolean"
+description = "CodeBuddy Code: false hides the skill from the / menu. Defaults to true."
+
+[[fields]]
+name = "context"
+type = "\"fork\""
+description = "CodeBuddy Code: fork runs the skill in an isolated subagent context."
+values = ["fork"]
+
+[[fields]]
+name = "agent"
+type = "string"
+description = "CodeBuddy Code: subagent type for context: fork (general-purpose, Explore, Plan, or a custom agent from .codebuddy/agents/)."
+
+[[fields]]
+name = "model"
+type = "string"
+description = "CodeBuddy Code: model for the skill; applies only with context: fork."
+
+[[fields]]
+name = "hooks"
+type = "object"
+description = "CodeBuddy Code (Beta): hooks in the settings.json hooks shape, registered only for context: fork skills."
 
 [[capabilities]]
 name = "allowed-tools"
@@ -32,8 +80,10 @@ status = "supported"
 
 [[capabilities]]
 name = "context: fork"
-status = "unsupported"
+status = "partial"
+note = "Documented for CodeBuddy Code only; the IDE docs don't mention it."
 
 [[capabilities]]
 name = "Hooks"
-status = "unsupported"
+status = "partial"
+note = "CodeBuddy Code (Beta): frontmatter hooks register only for context: fork skills, and, except for built-in skills, only after allowUntrustedFrontmatterHooks is set to true in ~/.codebuddy/settings.json."
