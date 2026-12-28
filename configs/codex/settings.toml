@@ -1,9 +1,9 @@
 status = "supported"
-verified = "2026-06-21"
+verified = "2026-12-28"
 summary = "config.toml is the single settings file for models, reasoning, sandboxing, approvals, and tools. requirements.toml enforces admin policy."
-docs = "https://developers.openai.com/codex/config-reference"
+docs = "https://learn.chatgpt.com/docs/config-file/config-reference"
 notes = [
-  "Project-scoped .codex/config.toml can't override provider, auth, notification, or telemetry keys.",
+  "Project-scoped .codex/config.toml ignores openai_base_url, chatgpt_base_url, apps_mcp_product_sku, model_provider, model_providers, notify, profile, profiles, experimental_realtime_ws_base_url, and otel, and prints a startup warning: https://learn.chatgpt.com/docs/config-file/config-advanced",
   "Install the Even Better TOML extension and add #:schema https://developers.openai.com/codex/config-schema.json for autocompletion.",
 ]
 
@@ -16,7 +16,7 @@ format = "toml"
 path = ".codex/config.toml"
 scope = "project"
 format = "toml"
-note = "Trusted projects only; provider/auth/telemetry keys are ignored here."
+note = "Trusted projects only; files from the project root down to the working directory, closest wins. Provider, notification, profile, and telemetry keys are ignored here."
 
 [[files]]
 path = "requirements.toml"
@@ -31,13 +31,13 @@ description = "Model slug Codex uses for turns."
 
 [[fields]]
 name = "model_reasoning_effort"
-type = "\"minimal\" | \"low\" | \"medium\" | \"high\" | \"xhigh\""
-description = "Reasoning effort for supported models."
+type = "string"
+description = "Reasoning effort advertised by the selected model, such as low, medium, high, xhigh, max, or ultra. Available levels depend on the model and client."
 
 [[fields]]
 name = "approval_policy"
-type = "\"untrusted\" | \"on-request\" | \"never\" | \"granular\""
-description = "When Codex asks for command approval."
+type = "\"on-request\" | \"never\" | { granular = { ... } }"
+description = "When Codex asks for command approval. The granular table allows or auto-rejects specific prompt categories. untrusted is retired and on-failure is deprecated."
 
 [[fields]]
 name = "sandbox_mode"
@@ -51,8 +51,8 @@ description = "Named permissions profile (:read-only, :workspace, :danger-full-a
 
 [[fields]]
 name = "web_search"
-type = "\"disabled\" | \"cached\" | \"live\""
-description = "Web search mode (default cached)."
+type = "\"disabled\" | \"cached\" | \"indexed\" | \"live\""
+description = "Web search mode (default cached; indexed gates external access through the search index; full-access sandbox settings default to live)."
 
 [[fields]]
 name = "file_opener"
@@ -63,7 +63,7 @@ description = "URI scheme used to open citations from Codex output."
 title = "Common config.toml"
 language = "toml"
 code = '''
-model = "gpt-5.1-codex-max"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "high"
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"

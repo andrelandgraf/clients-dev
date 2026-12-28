@@ -1,12 +1,14 @@
 status = "partial"
-verified = "2026-07-22"
-summary = "Most settings live in the Cursor Settings UI. permissions.json controls Run Mode allowlists (MCP tools, terminal commands) and steers the Auto-review classifier."
-docs = "https://cursor.com/docs/reference/permissions"
+verified = "2026-12-28"
+summary = "Most settings live in the Settings UI. permissions.json controls Run Mode allowlists (MCP tools, terminal commands) and steers the Auto-review classifier; sandbox.json sets sandbox filesystem and network access."
+docs = "https://docs.grok.com/build/agents-window/reference/permissions"
 notes = [
   "permissions.json only takes effect when a Run Mode is enabled in Cursor Settings (Auto-review, Allowlist, or Run Everything).",
   "When a key is defined in permissions.json it overrides the corresponding in-app allowlist, which becomes read-only.",
   "Arrays from the global and project files are concatenated before being applied.",
   "autoRun instructions steer the Auto-review classifier; they have no effect in Allowlist or Run Everything modes.",
+  "Team admin Run Mode controls from the dashboard take precedence over permissions.json, which takes precedence over the in-app allowlist.",
+  "sandbox.json files merge with per-repo settings taking priority; team-admin policies and built-in security rules layer on top and can't be weakened: https://docs.grok.com/build/agents-window/reference/sandbox",
 ]
 
 [[files]]
@@ -35,3 +37,36 @@ description = "Terminal commands that run without approval. Overrides the in-app
 name = "autoRun"
 type = "{ allow_instructions?: string[], block_instructions?: string[] }"
 description = "Natural-language guidance for the Auto-review classifier: actions to lean toward allowing or blocking."
+
+[[files]]
+path = "~/.cursor/sandbox.json"
+scope = "global"
+format = "json"
+note = "Sandbox settings for all workspaces. Nightly builds read ~/.cursor-nightly/sandbox.json."
+
+[[files]]
+path = ".cursor/sandbox.json"
+scope = "project"
+format = "json"
+note = "Sandbox settings for one workspace. Merged with the per-user file; per-repo settings take priority."
+
+[[fields]]
+name = "type"
+type = '"workspace_readwrite" | "workspace_readonly" | "insecure_none"'
+values = ["workspace_readwrite", "workspace_readonly", "insecure_none"]
+description = "sandbox.json: sandbox mode (default workspace_readwrite; insecure_none disables the sandbox)."
+
+[[fields]]
+name = "additionalReadwritePaths"
+type = "string[]"
+description = "sandbox.json: extra paths the agent can read and write (workspace_readwrite only)."
+
+[[fields]]
+name = "additionalReadonlyPaths"
+type = "string[]"
+description = "sandbox.json: extra paths the agent can read."
+
+[[fields]]
+name = "networkPolicy"
+type = '{ default?: "allow" | "deny", allow?: string[], deny?: string[] }'
+description = "sandbox.json: network access for sandboxed commands. Patterns are exact domains, wildcards, or CIDR ranges; deny always wins and default is deny."

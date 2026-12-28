@@ -1,9 +1,10 @@
 status = "deprecated"
-verified = "2026-06-21"
-summary = "Custom prompts (~/.codex/prompts/*.md, invoked /prompts:name) were deprecated and removed in codex-cli 0.117.0. Convert custom prompts to Skills."
+verified = "2026-12-28"
+summary = "Custom prompts (~/.codex/prompts/*.md, invoked /prompts:name) are deprecated. codex-cli 0.117.0 added a startup deprecation warning and 0.118.0 removed the remaining support. Convert custom prompts to Skills."
 invocation = ["/prompts:name"]
-docs = "https://developers.openai.com/codex/cli/features"
+docs = "https://learn.chatgpt.com/docs/custom-prompts"
 notes = [
-  "Codex still ships built-in slash commands (/review, /fork, /plan, /diff, /compact, etc.).",
+  "Release notes: 0.117.0 added the warning (https://github.com/openai/codex/releases/tag/rust-v0.117.0) and 0.118.0 removed custom prompt support (https://github.com/openai/codex/releases/tag/rust-v0.118.0). The docs page still describes the deprecated format.",
+  "Codex still ships built-in slash commands (/review, /fork, /plan, /diff, /compact, etc.): https://learn.chatgpt.com/docs/developer-commands?surface=cli",
   "For reusable custom workflows, author Skills instead.",
 ]

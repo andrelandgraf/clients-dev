@@ -1,11 +1,11 @@
 status = "supported"
-verified = "2026-09-07"
-summary = "MCP servers are defined as [mcp_servers.<name>] tables in config.toml. Supports stdio and Streamable HTTP, with bearer-token and OAuth auth."
+verified = "2026-12-28"
+summary = "MCP servers are defined as [mcp_servers.<name>] tables in config.toml. Supports stdio and Streamable HTTP, with bearer-token, header, and OAuth (CIMD and DCR) auth."
 transports = ["stdio", "http"]
 auth = ["oauth", "bearer-token", "headers"]
-docs = "https://developers.openai.com/codex/mcp"
+docs = "https://learn.chatgpt.com/docs/extend/mcp?surface=cli"
 notes = [
-  "The CLI and IDE extension share this configuration. Manage servers with `codex mcp`.",
+  "The ChatGPT desktop app, Codex CLI, and IDE extension share this configuration. Manage servers with `codex mcp add`, `codex mcp list`, and `codex mcp login <name>` (--no-browser for terminals without a browser).",
   "Project-scoped .codex/config.toml is loaded only for trusted projects.",
 ]
 
@@ -95,7 +95,64 @@ description = "Deny list applied after enabled_tools."
 [[fields]]
 name = "scopes"
 type = "string[]"
-description = "OAuth scopes to request when authenticating."
+description = "OAuth scopes to request at login. If omitted, Codex uses the initial authentication challenge's scopes, then the protected resource's metadata."
+
+[[fields]]
+name = "auth"
+type = '"oauth" | "chatgpt"'
+values = ["oauth", "chatgpt"]
+description = "Authentication fallback for an HTTP server after configured bearer tokens and headers. oauth (default) uses stored MCP OAuth credentials; chatgpt uses the ChatGPT session for the trusted first-party ChatGPT origin."
+
+[[fields]]
+name = "http_headers_helper"
+type = "string"
+description = "Local command that prints a JSON object of header names and values. Local HTTP connections only."
+
+[[fields]]
+name = "oauth.client_id"
+type = "string"
+description = "Pre-registered OAuth client ID (codex mcp add --oauth-client-id)."
+
+[[fields]]
+name = "oauth.client_secret"
+type = "string"
+description = "Secret for a confidential pre-registered client. Requires oauth.client_id; stored in config.toml."
+
+[[fields]]
+name = "oauth.callback_url"
+type = "string"
+description = "Server-specific OAuth callback URL."
+
+[[fields]]
+name = "oauth_resource"
+type = "string"
+description = "Optional RFC 8707 resource parameter sent during MCP login."
+
+[[fields]]
+name = "required"
+type = "boolean"
+description = "Fail startup if this enabled server isn't ready."
+
+[[fields]]
+name = "startup_readiness"
+type = '"connection" | "catalog"'
+values = ["connection", "catalog"]
+description = "What counts as ready at startup: a live connection (default) or a valid cached tool catalog."
+
+[[fields]]
+name = "environment_id"
+type = "string"
+description = "Execution environment for the server. Defaults to local; use a registered executor ID to run it remotely."
+
+[[fields]]
+name = "supports_parallel_tool_calls"
+type = "boolean"
+description = "Mark every tool on this server as safe to run in parallel (default false)."
+
+[[fields]]
+name = "tools.<tool>.output_token_limit"
+type = "number"
+description = "Positive token budget for one tool's output."
 
 [[capabilities]]
 name = "Tools"

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
-  "dataVersion": "0cfcb34c372178bf6496ea6cb9412c4f0abdb404e964727f5e523db48ed51d26",
-  "generatedAt": "2026-12-14T19:25:07.023Z",
+  "dataVersion": "aad9fcd5f69ca8c9af8cb03d93b7c270b638a3faf3a11ca46967eae7dc97e59f",
+  "generatedAt": "2026-12-28T19:40:11.476Z",
   "evidence": [
     {
       "id": "claude-code-tools",
@@ -2851,15 +2851,15 @@
       "type": "cli",
       "vendor": "OpenAI",
       "description": "OpenAI's coding agent for the terminal and IDE, configured through a single config.toml.",
-      "homepage": "https://developers.openai.com/codex",
+      "homepage": "https://openai.com/codex/",
       "repo": "https://github.com/openai/codex",
-      "docs": "https://developers.openai.com/codex",
+      "docs": "https://learn.chatgpt.com/docs/codex/cli",
       "id": "codex",
       "surfaces": {
         "mcp": {
           "status": "supported",
-          "verified": "2026-09-07",
-          "summary": "MCP servers are defined as [mcp_servers.<name>] tables in config.toml. Supports stdio and Streamable HTTP, with bearer-token and OAuth auth.",
+          "verified": "2026-12-28",
+          "summary": "MCP servers are defined as [mcp_servers.<name>] tables in config.toml. Supports stdio and Streamable HTTP, with bearer-token, header, and OAuth (CIMD and DCR) auth.",
           "files": [
             {
               "path": "~/.codex/config.toml",
@@ -2964,7 +2964,81 @@
               "name": "scopes",
               "type": "string[]",
               "required": false,
-              "description": "OAuth scopes to request when authenticating."
+              "description": "OAuth scopes to request at login. If omitted, Codex uses the initial authentication challenge's scopes, then the protected resource's metadata."
+            },
+            {
+              "name": "auth",
+              "type": "\"oauth\" | \"chatgpt\"",
+              "required": false,
+              "description": "Authentication fallback for an HTTP server after configured bearer tokens and headers. oauth (default) uses stored MCP OAuth credentials; chatgpt uses the ChatGPT session for the trusted first-party ChatGPT origin.",
+              "values": [
+                "oauth",
+                "chatgpt"
+              ]
+            },
+            {
+              "name": "http_headers_helper",
+              "type": "string",
+              "required": false,
+              "description": "Local command that prints a JSON object of header names and values. Local HTTP connections only."
+            },
+            {
+              "name": "oauth.client_id",
+              "type": "string",
+              "required": false,
+              "description": "Pre-registered OAuth client ID (codex mcp add --oauth-client-id)."
+            },
+            {
+              "name": "oauth.client_secret",
+              "type": "string",
+              "required": false,
+              "description": "Secret for a confidential pre-registered client. Requires oauth.client_id; stored in config.toml."
+            },
+            {
+              "name": "oauth.callback_url",
+              "type": "string",
+              "required": false,
+              "description": "Server-specific OAuth callback URL."
+            },
+            {
+              "name": "oauth_resource",
+              "type": "string",
+              "required": false,
+              "description": "Optional RFC 8707 resource parameter sent during MCP login."
+            },
+            {
+              "name": "required",
+              "type": "boolean",
+              "required": false,
+              "description": "Fail startup if this enabled server isn't ready."
+            },
+            {
+              "name": "startup_readiness",
+              "type": "\"connection\" | \"catalog\"",
+              "required": false,
+              "description": "What counts as ready at startup: a live connection (default) or a valid cached tool catalog.",
+              "values": [
+                "connection",
+                "catalog"
+              ]
+            },
+            {
+              "name": "environment_id",
+              "type": "string",
+              "required": false,
+              "description": "Execution environment for the server. Defaults to local; use a registered executor ID to run it remotely."
+            },
+            {
+              "name": "supports_parallel_tool_calls",
+              "type": "boolean",
+              "required": false,
+              "description": "Mark every tool on this server as safe to run in parallel (default false)."
+            },
+            {
+              "name": "tools.<tool>.output_token_limit",
+              "type": "number",
+              "required": false,
+              "description": "Positive token budget for one tool's output."
             },
             {
               "name": "default_tools_approval_mode",
@@ -3021,14 +3095,14 @@
             }
           ],
           "notes": [
-            "The CLI and IDE extension share this configuration. Manage servers with `codex mcp`.",
+            "The ChatGPT desktop app, Codex CLI, and IDE extension share this configuration. Manage servers with `codex mcp add`, `codex mcp list`, and `codex mcp login <name>` (--no-browser for terminals without a browser).",
             "Project-scoped .codex/config.toml is loaded only for trusted projects."
           ],
-          "docs": "https://developers.openai.com/codex/mcp"
+          "docs": "https://learn.chatgpt.com/docs/extend/mcp?surface=cli"
         },
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-12-28",
           "summary": "SKILL.md skills following the open Agent Skills standard, discovered from .agents/skills up to the repo root. Invoke with $ or /skills.",
           "files": [
             {
@@ -3061,7 +3135,7 @@
               "name": "description",
               "type": "string",
               "required": true,
-              "description": "When the skill should and should not trigger."
+              "description": "When the skill should and should not trigger. Shown in the CLI skill picker when there is no short description; omitted from the model's initial list by default since 0.176.0."
             }
           ],
           "transports": [],
@@ -3083,13 +3157,16 @@
           "notes": [
             "Codex scans .agents/skills in every directory from CWD up to the repository root.",
             "Optional agents/openai.yaml adds UI metadata and policy.allow_implicit_invocation.",
-            "Disable a skill via [[skills.config]] (path + enabled) in config.toml."
+            "Disable a skill via [[skills.config]] in config.toml with one selector per entry: an absolute path to one SKILL.md, or a name that matches every skill with that name. The last matching entry wins.",
+            "[skills.bundled] enabled = false in a trusted project's .codex/config.toml turns off the bundled system skills (skill-creator, skill-installer).",
+            "Since codex-cli 0.176.0 the initial skill list holds only names and locations, so implicit invocation matches on the skill name. Set omit_skill_descriptions = false under [features] to include descriptions again.",
+            "Two skills with the same name aren't merged; both can appear in skill selectors."
           ],
-          "docs": "https://developers.openai.com/codex/skills"
+          "docs": "https://learn.chatgpt.com/docs/build-skills"
         },
         "rules": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-12-28",
           "summary": "AGENTS.md instruction files, layered from the Codex home directory down to the working directory, with override files and configurable fallbacks.",
           "files": [
             {
@@ -3123,19 +3200,33 @@
             "Files merge root-first; closer files override earlier guidance.",
             "project_doc_max_bytes (default 32 KiB) caps combined size; project_doc_fallback_filenames adds alternate names."
           ],
-          "docs": "https://developers.openai.com/codex/guides/agents-md"
+          "docs": "https://learn.chatgpt.com/docs/agent-configuration/agents-md"
         },
         "hooks": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "Lifecycle hooks loaded from hooks.json or an inline [hooks] table in config.toml. Gated behind the features.hooks flag; command hooks are executed.",
+          "verified": "2026-12-28",
+          "summary": "Lifecycle hooks loaded from hooks.json files or inline [hooks] tables in config.toml. Hooks are on by default; command and mcp_tool handlers run, and non-managed hooks must be reviewed and trusted first.",
           "files": [
+            {
+              "path": "~/.codex/hooks.json",
+              "scope": "global",
+              "format": "json",
+              "key": "hooks",
+              "note": "$CODEX_HOME/hooks.json; %USERPROFILE%\\.codex\\hooks.json on Windows."
+            },
             {
               "path": "~/.codex/config.toml",
               "scope": "global",
               "format": "toml",
               "key": "hooks",
-              "note": "Inline [hooks] table, or a separate hooks.json."
+              "note": "Inline [hooks] table."
+            },
+            {
+              "path": ".codex/hooks.json",
+              "scope": "project",
+              "format": "json",
+              "key": "hooks",
+              "note": "Trusted projects only; .codex directories from the project root to the working directory."
             },
             {
               "path": ".codex/config.toml",
@@ -3143,6 +3234,13 @@
               "format": "toml",
               "key": "hooks",
               "note": "Trusted projects only."
+            },
+            {
+              "path": "/etc/codex/hooks.json",
+              "scope": "enterprise",
+              "format": "json",
+              "key": "hooks",
+              "note": "System location on macOS and Linux; %ProgramData%\\OpenAI\\Codex\\hooks.json on Windows. Managed hooks can also be declared under [hooks] in requirements.toml."
             }
           ],
           "fields": [
@@ -3153,22 +3251,82 @@
               "description": "Matcher groups for a hook event."
             },
             {
+              "name": "hooks.<event>[].matcher",
+              "type": "string",
+              "required": false,
+              "description": "Regex filter on the tool name, start source, end reason, compaction trigger, or subagent type, depending on the event. UserPromptSubmit, Stop, Interrupt, PreModelRequest, and PostModelRequest ignore it. Omit, \"\" or \"*\" to match everything."
+            },
+            {
               "name": "hooks.<event>[].hooks",
               "type": "array",
               "required": false,
-              "description": "Hook handlers for a matcher group (command hooks supported)."
+              "description": "Hook handlers for a matcher group."
+            },
+            {
+              "name": "hooks.<event>[].hooks[].type",
+              "type": "\"command\" | \"mcp_tool\" | \"prompt\" | \"agent\"",
+              "required": false,
+              "description": "Handler type. prompt and agent are parsed but skipped.",
+              "values": [
+                "command",
+                "mcp_tool",
+                "prompt",
+                "agent"
+              ]
             },
             {
               "name": "hooks.<event>[].hooks[].command",
               "type": "string",
               "required": false,
-              "description": "Command to run for a command hook."
+              "description": "Command to run for a command hook. Runs with the session cwd as its working directory."
             },
             {
               "name": "hooks.<event>[].hooks[].commandWindows",
               "type": "string",
               "required": false,
               "description": "Windows-only command override (alias command_windows)."
+            },
+            {
+              "name": "hooks.<event>[].hooks[].timeout",
+              "type": "number",
+              "required": false,
+              "description": "Timeout in seconds. Defaults to 600; SessionEnd and Interrupt default to 1 and allow up to 3."
+            },
+            {
+              "name": "hooks.<event>[].hooks[].statusMessage",
+              "type": "string",
+              "required": false,
+              "description": "Optional message shown while the hook runs."
+            },
+            {
+              "name": "hooks.<event>[].hooks[].async",
+              "type": "boolean",
+              "required": false,
+              "description": "Run a command hook in the background. Background hooks can't block or rewrite the triggering operation."
+            },
+            {
+              "name": "hooks.<event>[].hooks[].additionalContextLimit",
+              "type": "number",
+              "required": false,
+              "description": "Approximate token threshold for a command hook's additionalContext before Codex saves it to disk and sends a preview (default 2500; 0 sends it in full)."
+            },
+            {
+              "name": "hooks.<event>[].hooks[].server",
+              "type": "string",
+              "required": false,
+              "description": "mcp_tool hooks: name of an already-connected MCP server."
+            },
+            {
+              "name": "hooks.<event>[].hooks[].tool",
+              "type": "string",
+              "required": false,
+              "description": "mcp_tool hooks: tool to call on that server."
+            },
+            {
+              "name": "hooks.<event>[].hooks[].input",
+              "type": "object",
+              "required": false,
+              "description": "mcp_tool hooks: argument templates, with ${field.nested} placeholders read from the hook event. Defaults to {}."
             }
           ],
           "transports": [],
@@ -3180,25 +3338,37 @@
             "PostToolUse",
             "PreCompact",
             "PostCompact",
+            "PreModelRequest",
+            "PostModelRequest",
             "SessionStart",
+            "SessionEnd",
             "SubagentStart",
             "SubagentStop",
             "UserPromptSubmit",
-            "Stop"
+            "Stop",
+            "Interrupt"
           ],
           "capabilities": [],
-          "examples": [],
-          "notes": [
-            "Enable with features.hooks = true (deprecated alias: features.codex_hooks).",
-            "Command hooks are supported; prompt and agent hook handlers are parsed but skipped.",
-            "Admins can enforce managed hooks via requirements.toml and allow_managed_hooks_only."
+          "examples": [
+            {
+              "title": "hooks.json",
+              "language": "json",
+              "code": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"/usr/bin/python3 \\\"$(git rev-parse --show-toplevel)/.codex/hooks/pre_tool_use_policy.py\\\"\",\n            \"statusMessage\": \"Checking Bash command\"\n          }\n        ]\n      }\n    ]\n  }\n}\n"
+            }
           ],
-          "docs": "https://developers.openai.com/codex/config-reference"
+          "notes": [
+            "Hooks are enabled by default. Turn them off with [features] hooks = false (deprecated alias: codex_hooks).",
+            "command and mcp_tool handlers are supported; prompt and agent handlers are parsed but skipped. SessionEnd doesn't support mcp_tool hooks.",
+            "Codex records trust against each hook's hash; new or changed non-managed hooks are skipped until trusted in /hooks. --dangerously-bypass-hook-trust skips the check for one invocation.",
+            "Matching hooks from every source run. A layer with both hooks.json and a [hooks] table loads both and warns at startup.",
+            "Admins can declare managed hooks in requirements.toml and set allow_managed_hooks_only = true. Enabled plugins can bundle hooks in hooks/hooks.json."
+          ],
+          "docs": "https://learn.chatgpt.com/docs/hooks"
         },
         "commands": {
           "status": "deprecated",
-          "verified": "2026-06-21",
-          "summary": "Custom prompts (~/.codex/prompts/*.md, invoked /prompts:name) were deprecated and removed in codex-cli 0.117.0. Convert custom prompts to Skills.",
+          "verified": "2026-12-28",
+          "summary": "Custom prompts (~/.codex/prompts/*.md, invoked /prompts:name) are deprecated. codex-cli 0.117.0 added a startup deprecation warning and 0.118.0 removed the remaining support. Convert custom prompts to Skills.",
           "files": [],
           "fields": [],
           "transports": [],
@@ -3210,14 +3380,15 @@
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Codex still ships built-in slash commands (/review, /fork, /plan, /diff, /compact, etc.).",
+            "Release notes: 0.117.0 added the warning (https://github.com/openai/codex/releases/tag/rust-v0.117.0) and 0.118.0 removed custom prompt support (https://github.com/openai/codex/releases/tag/rust-v0.118.0). The docs page still describes the deprecated format.",
+            "Codex still ships built-in slash commands (/review, /fork, /plan, /diff, /compact, etc.): https://learn.chatgpt.com/docs/developer-commands?surface=cli",
             "For reusable custom workflows, author Skills instead."
           ],
-          "docs": "https://developers.openai.com/codex/cli/features"
+          "docs": "https://learn.chatgpt.com/docs/custom-prompts"
         },
         "settings": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-12-28",
           "summary": "config.toml is the single settings file for models, reasoning, sandboxing, approvals, and tools. requirements.toml enforces admin policy.",
           "files": [
             {
@@ -3229,7 +3400,7 @@
               "path": ".codex/config.toml",
               "scope": "project",
               "format": "toml",
-              "note": "Trusted projects only; provider/auth/telemetry keys are ignored here."
+              "note": "Trusted projects only; files from the project root down to the working directory, closest wins. Provider, notification, profile, and telemetry keys are ignored here."
             },
             {
               "path": "requirements.toml",
@@ -3247,15 +3418,15 @@
             },
             {
               "name": "model_reasoning_effort",
-              "type": "\"minimal\" | \"low\" | \"medium\" | \"high\" | \"xhigh\"",
+              "type": "string",
               "required": false,
-              "description": "Reasoning effort for supported models."
+              "description": "Reasoning effort advertised by the selected model, such as low, medium, high, xhigh, max, or ultra. Available levels depend on the model and client."
             },
             {
               "name": "approval_policy",
-              "type": "\"untrusted\" | \"on-request\" | \"never\" | \"granular\"",
+              "type": "\"on-request\" | \"never\" | { granular = { ... } }",
               "required": false,
-              "description": "When Codex asks for command approval."
+              "description": "When Codex asks for command approval. The granular table allows or auto-rejects specific prompt categories. untrusted is retired and on-failure is deprecated."
             },
             {
               "name": "sandbox_mode",
@@ -3271,9 +3442,9 @@
             },
             {
               "name": "web_search",
-              "type": "\"disabled\" | \"cached\" | \"live\"",
+              "type": "\"disabled\" | \"cached\" | \"indexed\" | \"live\"",
               "required": false,
-              "description": "Web search mode (default cached)."
+              "description": "Web search mode (default cached; indexed gates external access through the search index; full-access sandbox settings default to live)."
             },
             {
               "name": "file_opener",
@@ -3291,14 +3462,14 @@
             {
               "title": "Common config.toml",
               "language": "toml",
-              "code": "model = \"gpt-5.1-codex-max\"\nmodel_reasoning_effort = \"high\"\napproval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n"
+              "code": "model = \"gpt-6.1-sol\"\nmodel_reasoning_effort = \"high\"\napproval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n"
             }
           ],
           "notes": [
-            "Project-scoped .codex/config.toml can't override provider, auth, notification, or telemetry keys.",
+            "Project-scoped .codex/config.toml ignores openai_base_url, chatgpt_base_url, apps_mcp_product_sku, model_provider, model_providers, notify, profile, profiles, experimental_realtime_ws_base_url, and otel, and prints a startup warning: https://learn.chatgpt.com/docs/config-file/config-advanced",
             "Install the Even Better TOML extension and add #:schema https://developers.openai.com/codex/config-schema.json for autocompletion."
           ],
-          "docs": "https://developers.openai.com/codex/config-reference"
+          "docs": "https://learn.chatgpt.com/docs/config-file/config-reference"
         }
       },
       "behaviors": [
@@ -3459,16 +3630,27 @@
       "surfaces": {
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "verified": "2026-12-28",
+          "summary": "SKILL.md skills in .commandcode/skills and .agents/skills, loaded automatically when a task matches or invoked with /skill-name or /skill:<name>.",
           "files": [
             {
               "path": ".commandcode/skills/<name>/SKILL.md",
+              "scope": "project",
+              "format": "markdown",
+              "note": "Discovery is recursive; grouping folders are allowed."
+            },
+            {
+              "path": ".agents/skills/<name>/SKILL.md",
               "scope": "project",
               "format": "markdown"
             },
             {
               "path": "~/.commandcode/skills/<name>/SKILL.md",
+              "scope": "global",
+              "format": "markdown"
+            },
+            {
+              "path": "~/.agents/skills/<name>/SKILL.md",
               "scope": "global",
               "format": "markdown"
             }
@@ -3478,39 +3660,122 @@
               "name": "name",
               "type": "string",
               "required": true,
-              "description": "Skill identifier (required by the Agent Skills standard)."
+              "description": "Up to 64 lowercase letters, numbers, and hyphens, not starting or ending with a hyphen, no consecutive hyphens. Must match the skill folder name."
             },
             {
               "name": "description",
               "type": "string",
               "required": true,
-              "description": "What the skill does and when to use it."
+              "description": "What the skill does and when to use it (up to 1,024 characters)."
+            },
+            {
+              "name": "license",
+              "type": "string",
+              "required": false,
+              "description": "License name or a bundled license file."
+            },
+            {
+              "name": "compatibility",
+              "type": "string",
+              "required": false,
+              "description": "Environment requirements (up to 500 characters)."
+            },
+            {
+              "name": "metadata",
+              "type": "map<string, string>",
+              "required": false,
+              "description": "Arbitrary key-value metadata."
+            },
+            {
+              "name": "allowed-tools",
+              "type": "string | string[]",
+              "required": false,
+              "description": "Pre-approved tools the skill may use (experimental)."
+            },
+            {
+              "name": "disallowed-tools",
+              "type": "string | string[]",
+              "required": false,
+              "description": "Tools the skill should not use."
+            },
+            {
+              "name": "argument-hint",
+              "type": "string",
+              "required": false,
+              "description": "Shown next to the skill in the / menu."
+            },
+            {
+              "name": "arguments",
+              "type": "string",
+              "required": false,
+              "description": "Ordered, space-separated names for positional arguments (e.g. arguments: issue branch), enabling $name placeholders."
+            },
+            {
+              "name": "when_to_use",
+              "type": "string",
+              "required": false,
+              "description": "Extra trigger context appended to the description in the model-facing catalog."
+            },
+            {
+              "name": "disable-model-invocation",
+              "type": "boolean",
+              "required": false,
+              "description": "When true, the skill is hidden from the model and runs only on an explicit /skill-name."
+            },
+            {
+              "name": "user-invocable",
+              "type": "boolean",
+              "required": false,
+              "description": "When false, the skill stays model-invocable but is hidden from the / menu."
+            },
+            {
+              "name": "model",
+              "type": "string",
+              "required": false,
+              "description": "Pin a model for the skill's work."
+            },
+            {
+              "name": "effort",
+              "type": "string",
+              "required": false,
+              "description": "Reasoning-effort hint for the skill's work.",
+              "values": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "inherit"
+              ]
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [
-            "/skill-name"
+            "automatic",
+            "/skill-name",
+            "/skill:<name>",
+            "inline /skill-name in a prompt"
           ],
           "events": [],
           "capabilities": [
             {
               "name": "allowed-tools",
-              "status": "supported"
-            },
-            {
-              "name": "context: fork",
-              "status": "unsupported"
-            },
-            {
-              "name": "Hooks",
-              "status": "unsupported"
+              "status": "supported",
+              "note": "Marked experimental in the docs."
             }
           ],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
-          ]
+            "Precedence on name conflicts: .commandcode/skills (project), .agents/skills (project), ~/.commandcode/skills (user), ~/.agents/skills (user), extra locations (--skill flags, then settings skills entries), then bundled skills.",
+            ".agents/skills is found by walking up to 10 directory levels from the working directory, stopping at the home directory. Skills from .agents show an [.agents] badge in /skills.",
+            "A skills array in ~/.commandcode/settings.json, .commandcode/settings.json, or .commandcode/settings.local.json adds skill folders; the highest layer that defines it wins. cmd --skill <path> adds one for a session and --no-skills skips discovery.",
+            "When a skill name collides with a built-in or custom command, /<name> runs the command and /skill:<name> runs the skill.",
+            "Disabled skills are listed under disabledSkills in ~/.commandcode/settings.json or .commandcode/settings.json; toggle them in the /skills picker.",
+            "SKILL.md supports $ARGUMENTS, $ARGUMENTS[N] / ${N}, declared $name arguments, ${COMMANDCODE_SKILL_DIR}, ${COMMANDCODE_PROJECT_DIR}, ${COMMANDCODE_SESSION_ID}, ${COMMANDCODE_EFFORT} and their ${CLAUDE_*} aliases, plus !`command` shell output (disableSkillShellExecution turns it off).",
+            "The skills docs don't cover context: fork or skill-level hooks, so their support is unknown."
+          ],
+          "docs": "https://commandcode.ai/docs/skills"
         }
       },
       "behaviors": []
@@ -3524,11 +3789,16 @@
       "surfaces": {
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "verified": "2026-12-28",
+          "summary": "SKILL.md skills in .continue/skills, .claude/skills, and ~/.continue/skills. The agent reads a skill with its built-in skill tool; the CLI (cn) also runs one as /skill-<name>.",
           "files": [
             {
               "path": ".continue/skills/<name>/SKILL.md",
+              "scope": "project",
+              "format": "markdown"
+            },
+            {
+              "path": ".claude/skills/<name>/SKILL.md",
               "scope": "project",
               "format": "markdown"
             },
@@ -3543,26 +3813,30 @@
               "name": "name",
               "type": "string",
               "required": true,
-              "description": "Skill identifier (required by the Agent Skills standard)."
+              "description": "Skill identifier (non-empty)."
             },
             {
               "name": "description",
               "type": "string",
               "required": true,
-              "description": "What the skill does and when to use it."
+              "description": "What the skill does; listed in the skill tool's description so the model can pick it (non-empty)."
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [
-            "/skill-name"
+            "automatic",
+            "/skill-<name> (CLI)"
           ],
           "events": [],
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
-          ]
+            "No docs page covers skills; paths and invocation come from the source. The IDE extensions load the same folders and expose a read skill tool: https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/core/config/markdown/loadMarkdownSkills.ts",
+            "In the CLI, /skills lists the loaded skills and /import-skill <url-or-name> imports one into ~/.continue/skills: https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/extensions/cli/src/slashCommands.ts",
+            "The CLI slash command lowercases the skill name, replaces other characters with hyphens, and prefixes it with skill-."
+          ],
+          "docs": "https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/extensions/cli/src/util/loadMarkdownSkills.ts"
         }
       },
       "behaviors": []
@@ -3575,8 +3849,8 @@
       "surfaces": {
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
-          "summary": "SKILL.md skills following the open Agent Skills standard.",
+          "verified": "2026-12-28",
+          "summary": "SKILL.md skills in .cortex/skills, .claude/skills, ~/.snowflake/cortex/skills, and ~/.claude/skills. CoCo loads a matching skill automatically, or you invoke it by name with $skill-name in the CLI.",
           "files": [
             {
               "path": ".cortex/skills/<name>/SKILL.md",
@@ -3584,7 +3858,18 @@
               "format": "markdown"
             },
             {
+              "path": ".claude/skills/<name>/SKILL.md",
+              "scope": "project",
+              "format": "markdown"
+            },
+            {
               "path": "~/.snowflake/cortex/skills/<name>/SKILL.md",
+              "scope": "global",
+              "format": "markdown",
+              "note": "Catalog installs go here (changelog)."
+            },
+            {
+              "path": "~/.claude/skills/<name>/SKILL.md",
               "scope": "global",
               "format": "markdown"
             }
@@ -3594,26 +3879,40 @@
               "name": "name",
               "type": "string",
               "required": true,
-              "description": "Skill identifier (required by the Agent Skills standard)."
+              "description": "Skill identifier."
             },
             {
               "name": "description",
               "type": "string",
               "required": true,
-              "description": "What the skill does and when to use it."
+              "description": "What the skill does."
+            },
+            {
+              "name": "tools",
+              "type": "string[]",
+              "required": false,
+              "description": "Runtime tool IDs the skill uses (case-sensitive). The CLI names SQL execution sql_execute; CoCo Desktop names it snowflake_sql_execute."
             }
           ],
           "transports": [],
           "auth": [],
           "invocation": [
+            "automatic",
+            "$skill-name",
             "/skill-name"
           ],
           "events": [],
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Skill discovery paths from the open skills CLI (vercel-labs/skills)."
-          ]
+            "Priority, highest first: project, user, global, session, remote (cloned from git), bundled.",
+            "$$ lists loaded skills. /skill opens the skill manager; /skill list, /skill sync <name>, and /skill add <path> (local path, Git repository, tarball, or Snowflake stage) manage them.",
+            "The bundled skills docs show /skill-name for some skills in CoCo CLI and / in CoCo Desktop: https://docs.snowflake.com/en/user-guide/cortex-code/bundled-skills",
+            "Changelog 1.0.77 added .agents/skills as a project-level discovery directory; the extensibility page doesn't list it: https://docs.snowflake.com/en/user-guide/cortex-code/changelog",
+            "Skills configured for CoCo CLI are also available in CoCo Desktop. Local skills in ~/.snowflake/cortex/skills/ aren't available in Snowsight, which uses skills shared through the catalog.",
+            "When the same skill exists in several locations with different contents, the listing shows a conflict; /skill sync resolves it."
+          ],
+          "docs": "https://docs.snowflake.com/en/user-guide/cortex-code/extensibility"
         }
       },
       "behaviors": []
@@ -4186,12 +4485,12 @@
       "description": "The AI code editor. Agent, Tab, and Inline Edit backed by frontier models.",
       "homepage": "https://cursor.com",
       "repo": "",
-      "docs": "https://cursor.com/docs",
+      "docs": "https://docs.grok.com/build",
       "id": "cursor",
       "surfaces": {
         "mcp": {
           "status": "supported",
-          "verified": "2026-11-16",
+          "verified": "2026-12-28",
           "summary": "Configure MCP servers via mcp.json. Supports stdio, SSE, and Streamable HTTP, with OAuth and config interpolation.",
           "files": [
             {
@@ -4311,13 +4610,14 @@
           "notes": [
             "Config interpolation resolves variables in command, args, env, url, headers, and auth values: ${env:NAME}, ${userHome}, ${workspaceFolder}, ${workspaceFolderBasename}, ${pathSeparator}, ${/}.",
             "OAuth uses fixed redirect URLs: https://www.cursor.com/agents/mcp/oauth/callback (web and Cursor Agents) and http://localhost:8787/callback (desktop app).",
-            "Project and global mcp.json files are merged; the project entry wins when a server name appears in both (https://cursor.com/help/customization/mcp)."
+            "Hosted Cloud Agents don't read ~/.cursor/mcp.json; they use servers configured in the web app and the team's servers.",
+            "Project and global mcp.json files are merged; the project entry wins when a server name appears in both (https://docs.grok.com/build/agents-window/help/customization/mcp)."
           ],
-          "docs": "https://cursor.com/docs/mcp"
+          "docs": "https://docs.grok.com/build/agents-window/mcp"
         },
         "skills": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-12-28",
           "summary": "SKILL.md skills loaded from .cursor/skills and .agents/skills, invoked with / or @. Also reads Claude and Codex skill dirs.",
           "files": [
             {
@@ -4346,20 +4646,56 @@
             {
               "name": "name",
               "type": "string",
-              "required": false,
-              "description": "Skill name. Defaults to the containing folder name."
+              "required": true,
+              "description": "Skill identifier: lowercase letters, numbers, and hyphens only. Must match the parent folder name."
             },
             {
               "name": "description",
               "type": "string",
-              "required": false,
-              "description": "What the skill does; helps Agent decide when to load it."
+              "required": true,
+              "description": "What the skill does and when to use it; Agent uses it to decide relevance."
             },
             {
               "name": "paths",
               "type": "string | string[]",
               "required": false,
-              "description": "Glob patterns that scope the skill to matching files."
+              "description": "Glob patterns (list or comma-separated string) that scope the skill to matching files. The legacy globs field is still accepted."
+            },
+            {
+              "name": "disable-model-invocation",
+              "type": "boolean",
+              "required": false,
+              "description": "When true, the skill is only included when invoked as /skill-name."
+            },
+            {
+              "name": "icon",
+              "type": "string",
+              "required": false,
+              "description": "Badge icon when the skill is used as a Custom Mode (default lightning)."
+            },
+            {
+              "name": "color",
+              "type": "string",
+              "required": false,
+              "description": "Badge color when the skill is used as a Custom Mode.",
+              "values": [
+                "default",
+                "green",
+                "cyan",
+                "blue",
+                "purple",
+                "magenta",
+                "orange",
+                "yellow",
+                "red",
+                "brand"
+              ]
+            },
+            {
+              "name": "metadata",
+              "type": "map<string, string>",
+              "required": false,
+              "description": "Arbitrary key-value metadata."
             }
           ],
           "transports": [],
@@ -4379,13 +4715,15 @@
           ],
           "notes": [
             "For compatibility, Cursor also loads skills from .claude/skills, .codex/skills, ~/.claude/skills, and ~/.codex/skills.",
-            "Skills in nested project dirs (e.g. apps/web/.cursor/skills/) are scoped to files in that dir."
+            "Skills in nested project dirs (e.g. apps/web/.cursor/skills/) are scoped to files in that dir. Skill roots are walked recursively, so category subfolders are allowed.",
+            "Typing /skill-name runs a skill for one message, @skill-name attaches it as context (https://docs.grok.com/build/agents-window/help/customization/skills), and Option+Enter / Alt+Enter keeps it on for the session as a Custom Mode.",
+            "Sync Skills for Cloud Agents uploads ~/.cursor/skills/ only; project skills and ~/.agents/skills/ stay local."
           ],
-          "docs": "https://cursor.com/docs/context/skills"
+          "docs": "https://docs.grok.com/build/agents-window/skills"
         },
         "rules": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-12-28",
           "summary": "Project rules as .mdc files with frontmatter, plus plain-markdown AGENTS.md (root and nested).",
           "files": [
             {
@@ -4435,12 +4773,16 @@
               "code": "---\nalwaysApply: true\n---\n\n- All source files must include the company copyright header\n- Never modify generated files in dist/ or build/\n"
             }
           ],
-          "notes": [],
-          "docs": "https://cursor.com/docs/context/rules"
+          "notes": [
+            "Project rules must use the .mdc extension; a plain .md file in .cursor/rules is ignored in the Agents Window.",
+            "Team Rules (Team and Enterprise plans) are managed in the dashboard. Rules apply in the order Team Rules, Project Rules, User Rules.",
+            "User Rules are set in Customize > Rules and aren't stored on the file system."
+          ],
+          "docs": "https://docs.grok.com/build/agents-window/rules"
         },
         "hooks": {
           "status": "supported",
-          "verified": "2026-06-21",
+          "verified": "2026-12-28",
           "summary": "hooks.json defines scripts that observe, block, or modify the agent loop. Command and prompt hook types. Claude Code hook compatible.",
           "files": [
             {
@@ -4473,14 +4815,26 @@
             {
               "name": "command",
               "type": "string",
-              "required": true,
-              "description": "Script path or shell command (for command hooks)."
+              "required": false,
+              "description": "Script path or shell command. Required for command hooks."
             },
             {
               "name": "type",
               "type": "\"command\" | \"prompt\"",
               "required": false,
               "description": "Hook execution type. Defaults to command."
+            },
+            {
+              "name": "prompt",
+              "type": "string",
+              "required": false,
+              "description": "Natural-language condition an LLM evaluates (prompt hooks). $ARGUMENTS is replaced with the hook input JSON."
+            },
+            {
+              "name": "model",
+              "type": "string",
+              "required": false,
+              "description": "Optional model override for a prompt hook."
             },
             {
               "name": "timeout",
@@ -4504,7 +4858,7 @@
               "name": "matcher",
               "type": "string",
               "required": false,
-              "description": "Filter criteria (tool name, subagent type, or command pattern) for when the hook runs."
+              "description": "Regex filter for when the hook runs, tested against the tool type, subagent type, or shell command depending on the hook. \"\" or \"*\" matches everything."
             }
           ],
           "transports": [],
@@ -4541,12 +4895,17 @@
               "code": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"afterFileEdit\": [{ \"command\": \".cursor/hooks/format.sh\" }]\n  }\n}\n"
             }
           ],
-          "notes": [],
-          "docs": "https://cursor.com/docs/agent/hooks"
+          "notes": [
+            "All matching hooks from every source run; deny wins over ask, and ask wins over allow. Source priority is Enterprise, Team, Project, User, then plugin hooks.",
+            "Enterprise plans can distribute Team hooks from the web dashboard; clients sync them every thirty minutes.",
+            "Project hooks run from the project root in trusted workspaces; user hooks run from ~/.cursor/.",
+            "Claude Code hooks from .claude/settings.local.json, .claude/settings.json, and ~/.claude/settings.json load when Third-Party Imports is on (the default): https://docs.grok.com/build/agents-window/reference/third-party-hooks"
+          ],
+          "docs": "https://docs.grok.com/build/agents-window/hooks"
         },
         "commands": {
           "status": "deprecated",
-          "verified": "2026-06-21",
+          "verified": "2026-12-28",
           "summary": "Cursor merged slash commands into Skills. Existing user- and workspace-level commands can be converted with /migrate-to-skills; author new workflows as Skills.",
           "files": [],
           "fields": [],
@@ -4559,15 +4918,15 @@
           "capabilities": [],
           "examples": [],
           "notes": [
-            "Both user-level and workspace-level commands are convertible to skills (Cursor 2.4+).",
+            "Both user-level and workspace-level commands are convertible to skills (2.4+). Migrated commands get disable-model-invocation: true, so they still run only when typed as /name.",
             "Use the Skills surface for new reusable workflows."
           ],
-          "docs": "https://cursor.com/docs/context/skills"
+          "docs": "https://docs.grok.com/build/agents-window/skills#migrating-rules-and-commands-to-skills"
         },
         "settings": {
           "status": "partial",
-          "verified": "2026-07-22",
-          "summary": "Most settings live in the Cursor Settings UI. permissions.json controls Run Mode allowlists (MCP tools, terminal commands) and steers the Auto-review classifier.",
+          "verified": "2026-12-28",
+          "summary": "Most settings live in the Settings UI. permissions.json controls Run Mode allowlists (MCP tools, terminal commands) and steers the Auto-review classifier; sandbox.json sets sandbox filesystem and network access.",
           "files": [
             {
               "path": ".cursor/permissions.json",
@@ -4580,6 +4939,18 @@
               "scope": "global",
               "format": "json",
               "note": "Applies to all project directories on the machine."
+            },
+            {
+              "path": "~/.cursor/sandbox.json",
+              "scope": "global",
+              "format": "json",
+              "note": "Sandbox settings for all workspaces. Nightly builds read ~/.cursor-nightly/sandbox.json."
+            },
+            {
+              "path": ".cursor/sandbox.json",
+              "scope": "project",
+              "format": "json",
+              "note": "Sandbox settings for one workspace. Merged with the per-user file; per-repo settings take priority."
             }
           ],
           "fields": [
@@ -4600,6 +4971,35 @@
               "type": "{ allow_instructions?: string[], block_instructions?: string[] }",
               "required": false,
               "description": "Natural-language guidance for the Auto-review classifier: actions to lean toward allowing or blocking."
+            },
+            {
+              "name": "type",
+              "type": "\"workspace_readwrite\" | \"workspace_readonly\" | \"insecure_none\"",
+              "required": false,
+              "description": "sandbox.json: sandbox mode (default workspace_readwrite; insecure_none disables the sandbox).",
+              "values": [
+                "workspace_readwrite",
+                "workspace_readonly",
+                "insecure_none"
+              ]
+            },
+            {
+              "name": "additionalReadwritePaths",
+              "type": "string[]",
+              "required": false,
+              "description": "sandbox.json: extra paths the agent can read and write (workspace_readwrite only)."
+            },
+            {
+              "name": "additionalReadonlyPaths",
+              "type": "string[]",
+              "required": false,
+              "description": "sandbox.json: extra paths the agent can read."
+            },
+            {
+              "name": "networkPolicy",
+              "type": "{ default?: \"allow\" | \"deny\", allow?: string[], deny?: string[] }",
+              "required": false,
+              "description": "sandbox.json: network access for sandboxed commands. Patterns are exact domains, wildcards, or CIDR ranges; deny always wins and default is deny."
             }
           ],
           "transports": [],
@@ -4612,9 +5012,11 @@
             "permissions.json only takes effect when a Run Mode is enabled in Cursor Settings (Auto-review, Allowlist, or Run Everything).",
             "When a key is defined in permissions.json it overrides the corresponding in-app allowlist, which becomes read-only.",
             "Arrays from the global and project files are concatenated before being applied.",
-            "autoRun instructions steer the Auto-review classifier; they have no effect in Allowlist or Run Everything modes."
+            "autoRun instructions steer the Auto-review classifier; they have no effect in Allowlist or Run Everything modes.",
+            "Team admin Run Mode controls from the dashboard take precedence over permissions.json, which takes precedence over the in-app allowlist.",
+            "sandbox.json files merge with per-repo settings taking priority; team-admin policies and built-in security rules layer on top and can't be weakened: https://docs.grok.com/build/agents-window/reference/sandbox"
           ],
-          "docs": "https://cursor.com/docs/reference/permissions"
+          "docs": "https://docs.grok.com/build/agents-window/reference/permissions"
         }
       },
       "behaviors": [

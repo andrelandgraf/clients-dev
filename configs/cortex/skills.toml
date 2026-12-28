@@ -1,8 +1,16 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "SKILL.md skills following the open Agent Skills standard."
-invocation = ["/skill-name"]
-notes = ["Skill discovery paths from the open skills CLI (vercel-labs/skills)."]
+verified = "2026-12-28"
+summary = "SKILL.md skills in .cortex/skills, .claude/skills, ~/.snowflake/cortex/skills, and ~/.claude/skills. CoCo loads a matching skill automatically, or you invoke it by name with $skill-name in the CLI."
+invocation = ["automatic", "$skill-name", "/skill-name"]
+docs = "https://docs.snowflake.com/en/user-guide/cortex-code/extensibility"
+notes = [
+  "Priority, highest first: project, user, global, session, remote (cloned from git), bundled.",
+  "$$ lists loaded skills. /skill opens the skill manager; /skill list, /skill sync <name>, and /skill add <path> (local path, Git repository, tarball, or Snowflake stage) manage them.",
+  "The bundled skills docs show /skill-name for some skills in CoCo CLI and / in CoCo Desktop: https://docs.snowflake.com/en/user-guide/cortex-code/bundled-skills",
+  "Changelog 1.0.77 added .agents/skills as a project-level discovery directory; the extensibility page doesn't list it: https://docs.snowflake.com/en/user-guide/cortex-code/changelog",
+  "Skills configured for CoCo CLI are also available in CoCo Desktop. Local skills in ~/.snowflake/cortex/skills/ aren't available in Snowsight, which uses skills shared through the catalog.",
+  "When the same skill exists in several locations with different contents, the listing shows a conflict; /skill sync resolves it.",
+]
 
 [[files]]
 path = ".cortex/skills/<name>/SKILL.md"
@@ -10,7 +18,18 @@ scope = "project"
 format = "markdown"
 
 [[files]]
+path = ".claude/skills/<name>/SKILL.md"
+scope = "project"
+format = "markdown"
+
+[[files]]
 path = "~/.snowflake/cortex/skills/<name>/SKILL.md"
+scope = "global"
+format = "markdown"
+note = "Catalog installs go here (changelog)."
+
+[[files]]
+path = "~/.claude/skills/<name>/SKILL.md"
 scope = "global"
 format = "markdown"
 
@@ -18,10 +37,15 @@ format = "markdown"
 name = "name"
 type = "string"
 required = true
-description = "Skill identifier (required by the Agent Skills standard)."
+description = "Skill identifier."
 
 [[fields]]
 name = "description"
 type = "string"
 required = true
-description = "What the skill does and when to use it."
+description = "What the skill does."
+
+[[fields]]
+name = "tools"
+type = "string[]"
+description = "Runtime tool IDs the skill uses (case-sensitive). The CLI names SQL execution sql_execute; CoCo Desktop names it snowflake_sql_execute."
