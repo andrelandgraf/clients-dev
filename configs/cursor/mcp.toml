@@ -1,13 +1,14 @@
 status = "supported"
-verified = "2026-11-16"
+verified = "2026-12-28"
 summary = "Configure MCP servers via mcp.json. Supports stdio, SSE, and Streamable HTTP, with OAuth and config interpolation."
 transports = ["stdio", "sse", "http"]
 auth = ["oauth", "headers", "static-oauth"]
-docs = "https://cursor.com/docs/mcp"
+docs = "https://docs.grok.com/build/agents-window/mcp"
 notes = [
   "Config interpolation resolves variables in command, args, env, url, headers, and auth values: ${env:NAME}, ${userHome}, ${workspaceFolder}, ${workspaceFolderBasename}, ${pathSeparator}, ${/}.",
   "OAuth uses fixed redirect URLs: https://www.cursor.com/agents/mcp/oauth/callback (web and Cursor Agents) and http://localhost:8787/callback (desktop app).",
-  "Project and global mcp.json files are merged; the project entry wins when a server name appears in both (https://cursor.com/help/customization/mcp).",
+  "Hosted Cloud Agents don't read ~/.cursor/mcp.json; they use servers configured in the web app and the team's servers.",
+  "Project and global mcp.json files are merged; the project entry wins when a server name appears in both (https://docs.grok.com/build/agents-window/help/customization/mcp).",
 ]
 
 [[files]]

@@ -1,11 +1,13 @@
 status = "supported"
-verified = "2026-06-21"
+verified = "2026-12-28"
 summary = "SKILL.md skills loaded from .cursor/skills and .agents/skills, invoked with / or @. Also reads Claude and Codex skill dirs."
 invocation = ["/skill-name", "@skill-name"]
-docs = "https://cursor.com/docs/context/skills"
+docs = "https://docs.grok.com/build/agents-window/skills"
 notes = [
   "For compatibility, Cursor also loads skills from .claude/skills, .codex/skills, ~/.claude/skills, and ~/.codex/skills.",
-  "Skills in nested project dirs (e.g. apps/web/.cursor/skills/) are scoped to files in that dir.",
+  "Skills in nested project dirs (e.g. apps/web/.cursor/skills/) are scoped to files in that dir. Skill roots are walked recursively, so category subfolders are allowed.",
+  "Typing /skill-name runs a skill for one message, @skill-name attaches it as context (https://docs.grok.com/build/agents-window/help/customization/skills), and Option+Enter / Alt+Enter keeps it on for the session as a Custom Mode.",
+  "Sync Skills for Cloud Agents uploads ~/.cursor/skills/ only; project skills and ~/.agents/skills/ stay local.",
 ]
 
 [[files]]
@@ -32,17 +34,40 @@ format = "markdown"
 [[fields]]
 name = "name"
 type = "string"
-description = "Skill name. Defaults to the containing folder name."
+required = true
+description = "Skill identifier: lowercase letters, numbers, and hyphens only. Must match the parent folder name."
 
 [[fields]]
 name = "description"
 type = "string"
-description = "What the skill does; helps Agent decide when to load it."
+required = true
+description = "What the skill does and when to use it; Agent uses it to decide relevance."
 
 [[fields]]
 name = "paths"
 type = "string | string[]"
-description = "Glob patterns that scope the skill to matching files."
+description = "Glob patterns (list or comma-separated string) that scope the skill to matching files. The legacy globs field is still accepted."
+
+[[fields]]
+name = "disable-model-invocation"
+type = "boolean"
+description = "When true, the skill is only included when invoked as /skill-name."
+
+[[fields]]
+name = "icon"
+type = "string"
+description = "Badge icon when the skill is used as a Custom Mode (default lightning)."
+
+[[fields]]
+name = "color"
+type = "string"
+values = ["default", "green", "cyan", "blue", "purple", "magenta", "orange", "yellow", "red", "brand"]
+description = "Badge color when the skill is used as a Custom Mode."
+
+[[fields]]
+name = "metadata"
+type = "map<string, string>"
+description = "Arbitrary key-value metadata."
 
 [[examples]]
 title = "Scoped skill"

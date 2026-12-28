@@ -1,8 +1,13 @@
 status = "supported"
-verified = "2026-06-21"
+verified = "2026-12-28"
 summary = "Project rules as .mdc files with frontmatter, plus plain-markdown AGENTS.md (root and nested)."
 invocation = ["@rule-name"]
-docs = "https://cursor.com/docs/context/rules"
+docs = "https://docs.grok.com/build/agents-window/rules"
+notes = [
+  "Project rules must use the .mdc extension; a plain .md file in .cursor/rules is ignored in the Agents Window.",
+  "Team Rules (Team and Enterprise plans) are managed in the dashboard. Rules apply in the order Team Rules, Project Rules, User Rules.",
+  "User Rules are set in Customize > Rules and aren't stored on the file system.",
+]
 
 [[files]]
 path = ".cursor/rules/*.mdc"

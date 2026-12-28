@@ -1,11 +1,26 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "SKILL.md skills following the open Agent Skills standard."
-invocation = ["/skill-name"]
-notes = ["Skill discovery paths from the open skills CLI (vercel-labs/skills)."]
+verified = "2026-12-28"
+summary = "SKILL.md skills in .commandcode/skills and .agents/skills, loaded automatically when a task matches or invoked with /skill-name or /skill:<name>."
+invocation = ["automatic", "/skill-name", "/skill:<name>", "inline /skill-name in a prompt"]
+docs = "https://commandcode.ai/docs/skills"
+notes = [
+  "Precedence on name conflicts: .commandcode/skills (project), .agents/skills (project), ~/.commandcode/skills (user), ~/.agents/skills (user), extra locations (--skill flags, then settings skills entries), then bundled skills.",
+  ".agents/skills is found by walking up to 10 directory levels from the working directory, stopping at the home directory. Skills from .agents show an [.agents] badge in /skills.",
+  "A skills array in ~/.commandcode/settings.json, .commandcode/settings.json, or .commandcode/settings.local.json adds skill folders; the highest layer that defines it wins. cmd --skill <path> adds one for a session and --no-skills skips discovery.",
+  "When a skill name collides with a built-in or custom command, /<name> runs the command and /skill:<name> runs the skill.",
+  "Disabled skills are listed under disabledSkills in ~/.commandcode/settings.json or .commandcode/settings.json; toggle them in the /skills picker.",
+  "SKILL.md supports $ARGUMENTS, $ARGUMENTS[N] / ${N}, declared $name arguments, ${COMMANDCODE_SKILL_DIR}, ${COMMANDCODE_PROJECT_DIR}, ${COMMANDCODE_SESSION_ID}, ${COMMANDCODE_EFFORT} and their ${CLAUDE_*} aliases, plus !`command` shell output (disableSkillShellExecution turns it off).",
+  "The skills docs don't cover context: fork or skill-level hooks, so their support is unknown.",
+]
 
 [[files]]
 path = ".commandcode/skills/<name>/SKILL.md"
+scope = "project"
+format = "markdown"
+note = "Discovery is recursive; grouping folders are allowed."
+
+[[files]]
+path = ".agents/skills/<name>/SKILL.md"
 scope = "project"
 format = "markdown"
 
@@ -14,26 +29,85 @@ path = "~/.commandcode/skills/<name>/SKILL.md"
 scope = "global"
 format = "markdown"
 
+[[files]]
+path = "~/.agents/skills/<name>/SKILL.md"
+scope = "global"
+format = "markdown"
+
 [[fields]]
 name = "name"
 type = "string"
 required = true
-description = "Skill identifier (required by the Agent Skills standard)."
+description = "Up to 64 lowercase letters, numbers, and hyphens, not starting or ending with a hyphen, no consecutive hyphens. Must match the skill folder name."
 
 [[fields]]
 name = "description"
 type = "string"
 required = true
-description = "What the skill does and when to use it."
+description = "What the skill does and when to use it (up to 1,024 characters)."
+
+[[fields]]
+name = "license"
+type = "string"
+description = "License name or a bundled license file."
+
+[[fields]]
+name = "compatibility"
+type = "string"
+description = "Environment requirements (up to 500 characters)."
+
+[[fields]]
+name = "metadata"
+type = "map<string, string>"
+description = "Arbitrary key-value metadata."
+
+[[fields]]
+name = "allowed-tools"
+type = "string | string[]"
+description = "Pre-approved tools the skill may use (experimental)."
+
+[[fields]]
+name = "disallowed-tools"
+type = "string | string[]"
+description = "Tools the skill should not use."
+
+[[fields]]
+name = "argument-hint"
+type = "string"
+description = "Shown next to the skill in the / menu."
+
+[[fields]]
+name = "arguments"
+type = "string"
+description = "Ordered, space-separated names for positional arguments (e.g. arguments: issue branch), enabling $name placeholders."
+
+[[fields]]
+name = "when_to_use"
+type = "string"
+description = "Extra trigger context appended to the description in the model-facing catalog."
+
+[[fields]]
+name = "disable-model-invocation"
+type = "boolean"
+description = "When true, the skill is hidden from the model and runs only on an explicit /skill-name."
+
+[[fields]]
+name = "user-invocable"
+type = "boolean"
+description = "When false, the skill stays model-invocable but is hidden from the / menu."
+
+[[fields]]
+name = "model"
+type = "string"
+description = "Pin a model for the skill's work."
+
+[[fields]]
+name = "effort"
+type = "string"
+values = ["low", "medium", "high", "xhigh", "max", "inherit"]
+description = "Reasoning-effort hint for the skill's work."
 
 [[capabilities]]
 name = "allowed-tools"
 status = "supported"
-
-[[capabilities]]
-name = "context: fork"
-status = "unsupported"
-
-[[capabilities]]
-name = "Hooks"
-status = "unsupported"
+note = "Marked experimental in the docs."

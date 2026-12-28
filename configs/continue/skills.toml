@@ -1,11 +1,21 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "SKILL.md skills following the open Agent Skills standard."
-invocation = ["/skill-name"]
-notes = ["Skill discovery paths from the open skills CLI (vercel-labs/skills)."]
+verified = "2026-12-28"
+summary = "SKILL.md skills in .continue/skills, .claude/skills, and ~/.continue/skills. The agent reads a skill with its built-in skill tool; the CLI (cn) also runs one as /skill-<name>."
+invocation = ["automatic", "/skill-<name> (CLI)"]
+docs = "https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/extensions/cli/src/util/loadMarkdownSkills.ts"
+notes = [
+  "No docs page covers skills; paths and invocation come from the source. The IDE extensions load the same folders and expose a read skill tool: https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/core/config/markdown/loadMarkdownSkills.ts",
+  "In the CLI, /skills lists the loaded skills and /import-skill <url-or-name> imports one into ~/.continue/skills: https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/extensions/cli/src/slashCommands.ts",
+  "The CLI slash command lowercases the skill name, replaces other characters with hyphens, and prefixes it with skill-.",
+]
 
 [[files]]
 path = ".continue/skills/<name>/SKILL.md"
+scope = "project"
+format = "markdown"
+
+[[files]]
+path = ".claude/skills/<name>/SKILL.md"
 scope = "project"
 format = "markdown"
 
@@ -18,10 +28,10 @@ format = "markdown"
 name = "name"
 type = "string"
 required = true
-description = "Skill identifier (required by the Agent Skills standard)."
+description = "Skill identifier (non-empty)."
 
 [[fields]]
 name = "description"
 type = "string"
 required = true
-description = "What the skill does and when to use it."
+description = "What the skill does; listed in the skill tool's description so the model can pick it (non-empty)."

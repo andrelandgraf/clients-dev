@@ -1,5 +1,5 @@
 status = "supported"
-verified = "2026-06-21"
+verified = "2026-12-28"
 summary = "hooks.json defines scripts that observe, block, or modify the agent loop. Command and prompt hook types. Claude Code hook compatible."
 events = [
   "sessionStart", "sessionEnd",
@@ -14,7 +14,13 @@ events = [
   "beforeTabFileRead", "afterTabFileEdit",
   "workspaceOpen",
 ]
-docs = "https://cursor.com/docs/agent/hooks"
+docs = "https://docs.grok.com/build/agents-window/hooks"
+notes = [
+  "All matching hooks from every source run; deny wins over ask, and ask wins over allow. Source priority is Enterprise, Team, Project, User, then plugin hooks.",
+  "Enterprise plans can distribute Team hooks from the web dashboard; clients sync them every thirty minutes.",
+  "Project hooks run from the project root in trusted workspaces; user hooks run from ~/.cursor/.",
+  "Claude Code hooks from .claude/settings.local.json, .claude/settings.json, and ~/.claude/settings.json load when Third-Party Imports is on (the default): https://docs.grok.com/build/agents-window/reference/third-party-hooks",
+]
 
 [[files]]
 path = ".cursor/hooks.json"
@@ -44,13 +50,22 @@ description = "Config schema version (currently 1)."
 [[fields]]
 name = "command"
 type = "string"
-required = true
-description = "Script path or shell command (for command hooks)."
+description = "Script path or shell command. Required for command hooks."
 
 [[fields]]
 name = "type"
 type = "\"command\" | \"prompt\""
 description = "Hook execution type. Defaults to command."
+
+[[fields]]
+name = "prompt"
+type = "string"
+description = "Natural-language condition an LLM evaluates (prompt hooks). $ARGUMENTS is replaced with the hook input JSON."
+
+[[fields]]
+name = "model"
+type = "string"
+description = "Optional model override for a prompt hook."
 
 [[fields]]
 name = "timeout"
@@ -70,7 +85,7 @@ description = "When true, hook failures block the action instead of failing open
 [[fields]]
 name = "matcher"
 type = "string"
-description = "Filter criteria (tool name, subagent type, or command pattern) for when the hook runs."
+description = "Regex filter for when the hook runs, tested against the tool type, subagent type, or shell command depending on the hook. \"\" or \"*\" matches everything."
 
 [[examples]]
 title = "Format after edits"

@@ -1,26 +1,44 @@
 status = "supported"
-verified = "2026-06-21"
-summary = "Lifecycle hooks loaded from hooks.json or an inline [hooks] table in config.toml. Gated behind the features.hooks flag; command hooks are executed."
+verified = "2026-12-28"
+summary = "Lifecycle hooks loaded from hooks.json files or inline [hooks] tables in config.toml. Hooks are on by default; command and mcp_tool handlers run, and non-managed hooks must be reviewed and trusted first."
 events = [
   "PreToolUse", "PermissionRequest", "PostToolUse",
   "PreCompact", "PostCompact",
-  "SessionStart",
+  "PreModelRequest", "PostModelRequest",
+  "SessionStart", "SessionEnd",
   "SubagentStart", "SubagentStop",
   "UserPromptSubmit", "Stop",
+  "Interrupt",
 ]
-docs = "https://developers.openai.com/codex/config-reference"
+docs = "https://learn.chatgpt.com/docs/hooks"
 notes = [
-  "Enable with features.hooks = true (deprecated alias: features.codex_hooks).",
-  "Command hooks are supported; prompt and agent hook handlers are parsed but skipped.",
-  "Admins can enforce managed hooks via requirements.toml and allow_managed_hooks_only.",
+  "Hooks are enabled by default. Turn them off with [features] hooks = false (deprecated alias: codex_hooks).",
+  "command and mcp_tool handlers are supported; prompt and agent handlers are parsed but skipped. SessionEnd doesn't support mcp_tool hooks.",
+  "Codex records trust against each hook's hash; new or changed non-managed hooks are skipped until trusted in /hooks. --dangerously-bypass-hook-trust skips the check for one invocation.",
+  "Matching hooks from every source run. A layer with both hooks.json and a [hooks] table loads both and warns at startup.",
+  "Admins can declare managed hooks in requirements.toml and set allow_managed_hooks_only = true. Enabled plugins can bundle hooks in hooks/hooks.json.",
 ]
+
+[[files]]
+path = "~/.codex/hooks.json"
+scope = "global"
+format = "json"
+key = "hooks"
+note = "$CODEX_HOME/hooks.json; %USERPROFILE%\\.codex\\hooks.json on Windows."
 
 [[files]]
 path = "~/.codex/config.toml"
 scope = "global"
 format = "toml"
 key = "hooks"
-note = "Inline [hooks] table, or a separate hooks.json."
+note = "Inline [hooks] table."
+
+[[files]]
+path = ".codex/hooks.json"
+scope = "project"
+format = "json"
+key = "hooks"
+note = "Trusted projects only; .codex directories from the project root to the working directory."
 
 [[files]]
 path = ".codex/config.toml"
@@ -29,22 +47,97 @@ format = "toml"
 key = "hooks"
 note = "Trusted projects only."
 
+[[files]]
+path = "/etc/codex/hooks.json"
+scope = "enterprise"
+format = "json"
+key = "hooks"
+note = "System location on macOS and Linux; %ProgramData%\\OpenAI\\Codex\\hooks.json on Windows. Managed hooks can also be declared under [hooks] in requirements.toml."
+
 [[fields]]
 name = "hooks.<event>"
 type = "array"
 description = "Matcher groups for a hook event."
 
 [[fields]]
+name = "hooks.<event>[].matcher"
+type = "string"
+description = "Regex filter on the tool name, start source, end reason, compaction trigger, or subagent type, depending on the event. UserPromptSubmit, Stop, Interrupt, PreModelRequest, and PostModelRequest ignore it. Omit, \"\" or \"*\" to match everything."
+
+[[fields]]
 name = "hooks.<event>[].hooks"
 type = "array"
-description = "Hook handlers for a matcher group (command hooks supported)."
+description = "Hook handlers for a matcher group."
+
+[[fields]]
+name = "hooks.<event>[].hooks[].type"
+type = '"command" | "mcp_tool" | "prompt" | "agent"'
+values = ["command", "mcp_tool", "prompt", "agent"]
+description = "Handler type. prompt and agent are parsed but skipped."
 
 [[fields]]
 name = "hooks.<event>[].hooks[].command"
 type = "string"
-description = "Command to run for a command hook."
+description = "Command to run for a command hook. Runs with the session cwd as its working directory."
 
 [[fields]]
 name = "hooks.<event>[].hooks[].commandWindows"
 type = "string"
 description = "Windows-only command override (alias command_windows)."
+
+[[fields]]
+name = "hooks.<event>[].hooks[].timeout"
+type = "number"
+description = "Timeout in seconds. Defaults to 600; SessionEnd and Interrupt default to 1 and allow up to 3."
+
+[[fields]]
+name = "hooks.<event>[].hooks[].statusMessage"
+type = "string"
+description = "Optional message shown while the hook runs."
+
+[[fields]]
+name = "hooks.<event>[].hooks[].async"
+type = "boolean"
+description = "Run a command hook in the background. Background hooks can't block or rewrite the triggering operation."
+
+[[fields]]
+name = "hooks.<event>[].hooks[].additionalContextLimit"
+type = "number"
+description = "Approximate token threshold for a command hook's additionalContext before Codex saves it to disk and sends a preview (default 2500; 0 sends it in full)."
+
+[[fields]]
+name = "hooks.<event>[].hooks[].server"
+type = "string"
+description = "mcp_tool hooks: name of an already-connected MCP server."
+
+[[fields]]
+name = "hooks.<event>[].hooks[].tool"
+type = "string"
+description = "mcp_tool hooks: tool to call on that server."
+
+[[fields]]
+name = "hooks.<event>[].hooks[].input"
+type = "object"
+description = "mcp_tool hooks: argument templates, with ${field.nested} placeholders read from the hook event. Defaults to {}."
+
+[[examples]]
+title = "hooks.json"
+language = "json"
+code = '''
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/pre_tool_use_policy.py\"",
+            "statusMessage": "Checking Bash command"
+          }
+        ]
+      }
+    ]
+  }
+}
+'''

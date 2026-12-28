@@ -1,12 +1,15 @@
 status = "supported"
-verified = "2026-06-21"
+verified = "2026-12-28"
 summary = "SKILL.md skills following the open Agent Skills standard, discovered from .agents/skills up to the repo root. Invoke with $ or /skills."
 invocation = ["$skill-name", "/skills", "implicit"]
-docs = "https://developers.openai.com/codex/skills"
+docs = "https://learn.chatgpt.com/docs/build-skills"
 notes = [
   "Codex scans .agents/skills in every directory from CWD up to the repository root.",
   "Optional agents/openai.yaml adds UI metadata and policy.allow_implicit_invocation.",
-  "Disable a skill via [[skills.config]] (path + enabled) in config.toml.",
+  "Disable a skill via [[skills.config]] in config.toml with one selector per entry: an absolute path to one SKILL.md, or a name that matches every skill with that name. The last matching entry wins.",
+  "[skills.bundled] enabled = false in a trusted project's .codex/config.toml turns off the bundled system skills (skill-creator, skill-installer).",
+  "Since codex-cli 0.176.0 the initial skill list holds only names and locations, so implicit invocation matches on the skill name. Set omit_skill_descriptions = false under [features] to include descriptions again.",
+  "Two skills with the same name aren't merged; both can appear in skill selectors.",
 ]
 
 [[files]]
@@ -37,7 +40,7 @@ description = "Skill identifier."
 name = "description"
 type = "string"
 required = true
-description = "When the skill should and should not trigger."
+description = "When the skill should and should not trigger. Shown in the CLI skill picker when there is no short description; omitted from the model's initial list by default since 0.176.0."
 
 [[examples]]
 title = "Minimal SKILL.md"
